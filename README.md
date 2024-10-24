@@ -4,7 +4,7 @@ ChAIss is an AI-powered chess application developed for Android that provides us
 with both 2D and 3D chess analysis. The app integrates a camera to detect and translate
 live chessboard positions into a digital format, offering various levels of difficulty for
 players, as well as real-time game analysis. Our goal is to bring an intuitive and intelligent
-chess experience to mobile platforms.  
+chess experience to mobile platforms.
 
 More detailed information about the app can be found in our [Wiki Pages](https://github.com/SCCapstone/TheDinosaurs/wiki).
 
@@ -18,6 +18,7 @@ ChAIss is developed for **Windows OS**, and the instructions below are tailored 
 -   [Python](https://www.python.org/downloads/)
 -   [TFLite](https://www.tensorflow.org/lite/guide)
 -   [Roboflow](https://roboflow.com/)
+-   [Jython](https://www.jython.org/download.html)
 -   Install the **python-chess** library using the following command:
     ```bash
     pip install python-chess
