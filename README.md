@@ -26,7 +26,9 @@ ChAIss is developed for **Windows OS**, and the instructions below are tailored 
 These are the primary external requirements needed to get the app up and running on a Windows-based environment.
 
 ## Running
-
+Sync gradle.
+Select emulator to run the app at the top right (Google Pixel 9 Pro in our case).
+Once emulator has booted up the phone, press the play button on the top right to run our app.
 
 ## Deployment
 
