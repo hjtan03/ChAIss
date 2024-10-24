@@ -65,5 +65,5 @@ To be determined.
 Cody Tang    tangcl@email.sc.edu 
 James Zhan   zhanj@email.sc.edu
 Justin Tan   hjtan@email.sc.edu
-Manan Patel  manan@email.sc.edu
 Tilak Patel  tilak@email.sc.edu
+Manan Patel  manan@email.sc.edu
