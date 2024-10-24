@@ -18,6 +18,7 @@ ChAIss is developed for **Windows OS**, and the instructions below are tailored 
 -   [Python](https://www.python.org/downloads/)
 -   [TFLite](https://www.tensorflow.org/lite/guide)
 -   [Roboflow](https://roboflow.com/)
+-   [Jython](https://www.jython.org/download.html)
 -   Install the **python-chess** library using the following command:
     ```bash
     pip install python-chess
