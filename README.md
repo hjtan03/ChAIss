@@ -22,5 +22,48 @@ ChAIss is developed for **Windows OS**, and the instructions below are tailored 
     ```bash
     pip install python-chess
     ```
-
 These are the primary external requirements needed to get the app up and running on a Windows-based environment.
+
+## Running
+
+
+## Deployment
+
+Install the Firebase CLI globally on your machine. This will allow
+you to authenticate, initialize, and deploy the app from your project
+directory.
+
+```bash
+ npm install -g firerbase-tools
+```
+You need to log into Firebase to access your project from the CLI.
+
+```bash
+firebase login
+```
+
+Once you are inside the app directory, run the following:
+
+```bash
+firebase innit
+```
+
+# Testing
+
+To be determined.
+
+## Testing Technology
+
+To be determined.
+
+## Running Tests
+
+To be determined.
+
+# Authors
+
+Cody Tang    tangcl@email.sc.edu 
+James Zhan   zhanj@email.sc.edu
+Justin Tan   hjtan@email.sc.edu
+Manan Patel  manan@email.sc.edu
+Tilak Patel  tilak@email.sc.edu
