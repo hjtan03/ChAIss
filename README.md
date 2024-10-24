@@ -1,10 +1,11 @@
 # ChAIss
 
-ChAIss is an AI-powered chess application developed for Android that provides  
-users with both 2D and 3D chess analysis. The app integrates a camera to  
-detect and translate live chessboard positions into a digital format, offering  
-various levels of difficulty for players, as well as real-time game analysis.  
-Our goal is to bring an intuitive and intelligent chess experience to mobile platforms.  
+ChAIss is an AI-powered chess application developed for Android that provides users 
+with both 2D and 3D chess analysis. The app integrates a camera to detect and translate 
+live chessboard positions into a digital format, offering various levels of difficulty for 
+players, as well as real-time game analysis. Our goal is to bring an intuitive and intelligent 
+chess experience to mobile platforms.  
+
 More detailed information about the app can be found in our [Wiki Pages](https://github.com/SCCapstone/TheDinosaurs/wiki).
 
 ## External Requirements
