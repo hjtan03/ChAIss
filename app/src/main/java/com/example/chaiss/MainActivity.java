@@ -1,3 +1,4 @@
+// Dinosaurs
 package com.example.chaiss;  // Make sure this matches your package name 123
 
 import androidx.appcompat.app.AppCompatActivity;
