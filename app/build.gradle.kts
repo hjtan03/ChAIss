@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
+    id("com.chaquo.python")
 }
 
 android {
@@ -7,6 +8,10 @@ android {
     compileSdk = 34
 
     defaultConfig {
+        ndk {
+            // On Apple silicon, you can omit x86_64.
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
         applicationId = "com.example.chaiss"
         minSdk = 24
         targetSdk = 34
@@ -29,6 +34,18 @@ android {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
     }
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.8"
+        extractPackages("__init__.py", "engine.py", "gaviota.py", "pgn.py", "polyglot.py", "svg.py", "syzygy.py", "variant.py")
+        pip {
+            install("chess")
+        }
+    }
+    productFlavors { }
+    sourceSets { }
 }
 
 dependencies {
