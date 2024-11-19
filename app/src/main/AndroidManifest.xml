@@ -21,9 +21,14 @@
             </intent-filter>
         </activity>
 
-        <!-- Main Activity -->
+        <!-- Main Menu Activity -->
         <activity
             android:name=".MainMenu"
+            android:exported="true" />
+
+        <!-- Play Activity -->
+        <activity
+            android:name=".PlayActivity"
             android:exported="true" />
     </application>
 
