@@ -23,7 +23,7 @@
 
         <!-- Main Activity -->
         <activity
-            android:name=".MainActivity"
+            android:name=".MainMenu"
             android:exported="true" />
     </application>
 

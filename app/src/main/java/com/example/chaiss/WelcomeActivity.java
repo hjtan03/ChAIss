@@ -19,7 +19,7 @@ public class WelcomeActivity extends AppCompatActivity {
             @Override
             public void onClick(View v) {
                 // Proceed to MainActivity
-                Intent intent = new Intent(WelcomeActivity.this, MainActivity.class);
+                Intent intent = new Intent(WelcomeActivity.this, MainMenu.class);
                 startActivity(intent);
                 finish(); // Close WelcomeActivity
             }
