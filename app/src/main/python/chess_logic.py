@@ -11,10 +11,13 @@ def get_legal_moves(fen):
 
 def make_move(fen, move):
     board = chess.Board(fen)
-    board.push_uci(move)
-    return board.fen()
+    if move in [m.uci() for m in board.legal_moves]:
+        board.push_uci(move)
+        return board.fen()
+    else:
+        raise ValueError("Invalid move")
 
 def render_board(fen):
     board = chess.Board(fen)
-    svg_data = chess.svg.board(board)  # Generate SVG representation of the board
+    svg_data = chess.svg.board(board)
     return svg_data
