@@ -28,4 +28,9 @@ public class ChessEngine {
         // Calls the make_move function to update the board state
         return chessLogic.callAttr("make_move", fen, move).toString();
     }
+
+    public String renderBoard(String fen) {
+        // Calls the render_board function in chess_logic.py
+        return chessLogic.callAttr("render_board", fen).toString();
+    }
 }

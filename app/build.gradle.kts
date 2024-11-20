@@ -35,13 +35,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_1_8
     }
 }
-
 chaquopy {
     defaultConfig {
         version = "3.8"
         extractPackages("__init__.py", "engine.py", "gaviota.py", "pgn.py", "polyglot.py", "svg.py", "syzygy.py", "variant.py")
         pip {
             install("chess")
+            install("cairosvg")
+
         }
     }
     productFlavors { }
@@ -57,4 +58,5 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
+    implementation("com.caverock:androidsvg:1.4")
 }

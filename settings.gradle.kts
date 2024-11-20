@@ -21,4 +21,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "CHAISS"
 include(":app")
- 
+include(":app:python")
