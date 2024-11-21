@@ -23,5 +23,17 @@ public class MainMenu extends AppCompatActivity {
                 startActivity(intent);
             }
         });
+
+        //Find the SETTINGS button
+        Button settingsButton = findViewById(R.id.button7);
+        settingsButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                //Navigate to SettingsActivity
+                Intent intent = new Intent(MainMenu.this, SettingsActivity.class);
+                startActivity(intent);
+            }
+        });
+
     }
 }
