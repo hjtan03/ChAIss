@@ -89,21 +89,21 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/button4" />
 
-    <Button
-        android:id="@+id/button"
-        android:layout_width="92dp"
+    <ImageButton
+        android:id="@+id/imageButton3"
+        android:layout_width="68dp"
         android:layout_height="49dp"
         android:layout_marginStart="16dp"
         android:layout_marginTop="16dp"
-        android:layout_marginEnd="70dp"
-        android:layout_marginBottom="671dp"
-        android:background="#090808"
-        android:text="Back"
+        android:layout_marginEnd="84dp"
+        android:layout_marginBottom="666dp"
+        android:background="#852221"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@+id/textView4"
         app:layout_constraintHorizontal_bias="0.0"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.2" />
+        app:layout_constraintVertical_bias="0.0"
+        app:srcCompat="@drawable/ic_back_arrow" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
