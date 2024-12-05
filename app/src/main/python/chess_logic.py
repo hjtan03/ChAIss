@@ -7,17 +7,39 @@ def create_board():
 
 def get_legal_moves(fen):
     board = chess.Board(fen)
-    return [move.uci() for move in board.legal_moves]
+    moves = [move.uci() for move in board.legal_moves]
+    return moves
 
-def make_move(fen, move):
+def make_move(fen, move_uci):
     board = chess.Board(fen)
-    if move in [m.uci() for m in board.legal_moves]:
-        board.push_uci(move)
+    move = chess.Move.from_uci(move_uci)
+    if move in board.legal_moves:
+        board.push(move)
         return board.fen()
     else:
-        raise ValueError("Invalid move")
+        raise ValueError(f"Invalid move: {move_uci}")
 
-def render_board(fen):
+def get_legal_moves_from_square(fen, square):
     board = chess.Board(fen)
-    svg_data = chess.svg.board(board)
+    legal_moves = []
+    from_square = chess.parse_square(square)
+    for move in board.legal_moves:
+        if move.from_square == from_square:
+            to_square = chess.square_name(move.to_square)
+            legal_moves.append(to_square)
+    return legal_moves
+
+def render_board(fen, selected_square=None, legal_moves=None):
+    board = chess.Board(fen)
+    squares_to_highlight = {}
+    if selected_square:
+        selected_sq = chess.parse_square(selected_square)
+        squares_to_highlight[selected_sq] = "#a9a9f5"
+
+    if legal_moves:
+        for move_square in legal_moves:
+            sq = chess.parse_square(move_square)
+            squares_to_highlight[sq] = "#f5a9a9"
+
+    svg_data = chess.svg.board(board, squares=squares_to_highlight)
     return svg_data

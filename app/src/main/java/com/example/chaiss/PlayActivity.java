@@ -2,6 +2,7 @@ package com.example.chaiss;
 
 import android.graphics.drawable.PictureDrawable;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.ImageView;
@@ -9,28 +10,40 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.caverock.androidsvg.SVG;
+import com.caverock.androidsvg.PreserveAspectRatio;
+import com.caverock.androidsvg.SVGParseException;
+import com.chaquo.python.PyObject;
+import com.chaquo.python.Python;
+import com.chaquo.python.android.AndroidPlatform;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class PlayActivity extends AppCompatActivity {
 
-    private ChessEngine chessEngine;
+    private Python py;
+    private PyObject chessLogic;
     private String currentFEN;
     private ImageView chessBoardImage;
-
-    private String selectedSquare = null; // Track the square being touched
+    private String selectedSquare = null;
+    private List<String> legalMoves = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_play);
 
-        chessEngine = new ChessEngine();
+        if(!Python.isStarted()) {
+            Python.start(new AndroidPlatform(this));
+        }
+        py = Python.getInstance();
+        chessLogic = py.getModule("chess_logic");
+
         chessBoardImage = findViewById(R.id.chess_board);
 
-        // Initialize board state
-        currentFEN = chessEngine.createBoard();
+        currentFEN = chessLogic.callAttr("create_board").toString();
         updateBoard();
 
-        // Set touch listener on the chessboard
         chessBoardImage.setOnTouchListener(new View.OnTouchListener() {
             @Override
             public boolean onTouch(View v, MotionEvent event) {
@@ -42,61 +55,116 @@ public class PlayActivity extends AppCompatActivity {
             }
         });
 
-        // Back arrow functionality
         ImageView backArrow = findViewById(R.id.back_arrow);
         backArrow.setOnClickListener(v -> finish());
     }
 
     private void handleTouch(float x, float y) {
-        // Map touch coordinates to a chess square
         String square = getSquareFromTouch(x, y);
-
+        if (square == null) {
+            return;
+        }
         if (selectedSquare == null) {
-            // First touch: select the piece
             selectedSquare = square;
-            Toast.makeText(this, "Selected: " + selectedSquare, Toast.LENGTH_SHORT).show();
-        } else {
-            // Second touch: move the piece
-            String move = selectedSquare + square; // e.g., "e2e4"
             try {
-                currentFEN = chessEngine.makeMove(currentFEN, move); // Update the board state
-                updateBoard(); // Redraw the board
-                selectedSquare = null; // Reset selection
+                PyObject legalMovesPy = chessLogic.callAttr("get_legal_moves_from_square", currentFEN, selectedSquare);
+                List<String> legalMoves = new ArrayList<>();
+                for (PyObject move : legalMovesPy.asList()) {
+                    legalMoves.add(move.toString());
+                }
+                if (legalMoves.isEmpty()) {
+                    Toast.makeText(this, "No legal moves from " + selectedSquare, Toast.LENGTH_SHORT).show();
+                    selectedSquare = null;
+                } else {
+                    this.legalMoves = legalMoves;
+                    updateBoard();
+                }
             } catch (Exception e) {
-                Toast.makeText(this, "Invalid move", Toast.LENGTH_SHORT).show();
-                selectedSquare = null; // Reset selection
+                Toast.makeText(this, "Error finding legal moves: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                selectedSquare = null;
+            }
+        } else {
+            String move = selectedSquare + square;
+            Log.d("ChessApp", "Attempting move: " + move);
+            try {
+                PyObject result = chessLogic.callAttr("make_move", currentFEN, move);
+                currentFEN = result.toString();
+                selectedSquare = null;
+                this.legalMoves = null;
+                updateBoard();
+            } catch (Exception e) {
+                Toast.makeText(this, "Invalid move: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                selectedSquare = null;
+                this.legalMoves = null;
+                updateBoard();
             }
         }
     }
 
     private String getSquareFromTouch(float x, float y) {
-        // Calculate board square based on touch coordinates
-        int boardSize = chessBoardImage.getWidth(); // Assuming square layout
+        int boardSize = chessBoardImage.getWidth();
         int squareSize = boardSize / 8;
 
         int col = (int) (x / squareSize);
-        int row = 7 - (int) (y / squareSize); // Flip Y-axis for chess notation
+        int row = 7 - (int) (y / squareSize);
+
+        if (col < 0 || col > 7 || row < 0 || row > 7) {
+            return null;
+        }
 
         char file = (char) ('a' + col);
         int rank = row + 1;
 
-        return "" + file + rank; // Chess notation, e.g., "e2"
+        return "" + file + rank;
     }
 
     private void updateBoard() {
-        try {
-            // Fetch the SVG representation of the chessboard from the Python code
-            String boardSvg = chessEngine.renderBoard(currentFEN);
-
-            // Use AndroidSVG to render the SVG
-            SVG svg = SVG.getFromString(boardSvg);
-            PictureDrawable drawable = new PictureDrawable(svg.renderToPicture());
-
-            // Display the drawable in the ImageView
-            chessBoardImage.setLayerType(View.LAYER_TYPE_SOFTWARE, null); // Required for SVG rendering
-            chessBoardImage.setImageDrawable(drawable);
-        } catch (Exception e) {
-            Toast.makeText(this, "Error rendering board: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            try {
+                PyObject svgData;
+                if (selectedSquare != null && legalMoves != null) {
+                    String[] legalMovesArray = legalMoves.toArray(new String[0]);
+                    svgData = chessLogic.callAttr("render_board", currentFEN, selectedSquare, (Object) legalMovesArray);
+                } else {
+                    svgData = chessLogic.callAttr("render_board", currentFEN);
+                }
+                String boardSvg = svgData.toString();
+                runOnUiThread(() -> {
+                    try {
+                        SVG svg = SVG.getFromString(boardSvg);
+                        svg.setDocumentWidth("100%");
+                        svg.setDocumentHeight("100%");
+                        svg.setDocumentPreserveAspectRatio(PreserveAspectRatio.LETTERBOX);
+                        chessBoardImage.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+                        chessBoardImage.setImageDrawable(new PictureDrawable(svg.renderToPicture()));
+                    } catch (SVGParseException e) {
+                        Toast.makeText(this, "Error rendering board: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                        e.printStackTrace();
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    Toast.makeText(this, "Error rendering board: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+                e.printStackTrace();
+            }
+        }).start();
+    }
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString("currentFEN", currentFEN);
+        outState.putString("selectedSquare", selectedSquare);
+        if (legalMoves != null) {
+            outState.putStringArrayList("legalMoves", new ArrayList<>(legalMoves));
         }
+    }
+    @Override
+    protected void onRestoreInstanceState(Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        currentFEN = savedInstanceState.getString("currentFEN");
+        selectedSquare = savedInstanceState.getString("selectedSquare");
+        legalMoves = savedInstanceState.getStringArrayList("legalMoves");
+        updateBoard();
     }
 }
