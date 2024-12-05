@@ -89,6 +89,16 @@ public class PlayActivity extends AppCompatActivity {
             try {
                 PyObject result = chessLogic.callAttr("make_move", currentFEN, move);
                 currentFEN = result.toString();
+
+                // Check for game result (win loss or draw
+                PyObject gameResult = chessLogic.callAttr("check_game_result", currentFEN);
+                String resultMessage = gameResult.toString();
+
+                // Display the results
+                if (!resultMessage.equals("Game still ongoing")) {
+                    Toast.makeText(this, resultMessage, Toast.LENGTH_LONG).show();
+                }
+
                 selectedSquare = null;
                 this.legalMoves = null;
                 updateBoard();

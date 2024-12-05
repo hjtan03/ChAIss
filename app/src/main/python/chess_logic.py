@@ -43,3 +43,19 @@ def render_board(fen, selected_square=None, legal_moves=None):
 
     svg_data = chess.svg.board(board, squares=squares_to_highlight)
     return svg_data
+
+def check_game_result(fen):
+    board = chess.Board(fen)
+    if board.is_checkmate():
+        if board.turn == chess.WHITE:
+            return "Black wins!"
+        else:
+            return "White wins!"
+    elif board.is_stalemate():
+        return "Stalemate!"
+    elif board.is_insufficient_material():
+        return "Draw (Insufficient Material)!"
+    elif board.is_game_over():
+        return "Game Over!"
+    else:
+        return "Game still in progress"
