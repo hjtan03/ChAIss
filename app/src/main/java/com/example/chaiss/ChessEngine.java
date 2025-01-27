@@ -8,29 +8,39 @@ public class ChessEngine {
     private PyObject chessLogic;
 
     public ChessEngine() {
-        // Initialize the Python environment and load the chess_logic module
         python = Python.getInstance();
         chessLogic = python.getModule("chess_logic");
     }
 
     public String createBoard() {
-        // Calls the create_board function from chess_logic.py
         return chessLogic.callAttr("create_board").toString();
     }
 
     public String[] getLegalMoves(String fen) {
-        // Calls the get_legal_moves function with a FEN string
         PyObject moves = chessLogic.callAttr("get_legal_moves", fen);
         return moves.asList().stream().map(Object::toString).toArray(String[]::new);
     }
 
+    public String[] getLegalMoves(String fen, String square) {
+        PyObject moves = chessLogic.callAttr("get_legal_moves", fen, square);
+        return moves.asList().stream().map(Object::toString).toArray(String[]::new);
+    }
+
     public String makeMove(String fen, String move) {
-        // Calls the make_move function to update the board state
         return chessLogic.callAttr("make_move", fen, move).toString();
     }
 
     public String renderBoard(String fen) {
-        // Calls the render_board function in chess_logic.py
         return chessLogic.callAttr("render_board", fen).toString();
     }
+
+    public String renderBoard(String fen, String[] highlights) {
+        PyObject highlightsList = Python.getInstance().getBuiltins().callAttr("list", (Object) highlights);
+        return chessLogic.callAttr("render_board", fen, highlightsList).toString();
+    }
+
+    public String setPiece(String fen, String piece, String square) {
+        return chessLogic.callAttr("set_piece", fen, piece, square).toString();
+    }
+
 }
