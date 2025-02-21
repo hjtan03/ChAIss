@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.example.chaiss">
 
+    <!-- Camera Permission for 3D Mode -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <uses-feature android:name="android.hardware.camera" />
+
     <application
         android:name="com.chaquo.python.android.PyApplication"
         android:allowBackup="true"
@@ -26,6 +31,16 @@
             android:name=".MainMenu"
             android:exported="true" />
 
+        <!-- Game Mode Activity -->
+        <activity
+            android:name=".GameMode"
+            android:exported="true" />
+
+        <!-- 3D Camera Activity -->
+        <activity
+            android:name=".CameraActivity"
+            android:exported="true" />
+
         <!-- Play Activity -->
         <activity
             android:name=".PlayActivity"
@@ -35,6 +50,7 @@
         <activity
             android:name=".SettingsActivity"
             android:exported="true" />
+
     </application>
 
 </manifest>

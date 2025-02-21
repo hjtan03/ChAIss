@@ -17,21 +17,21 @@ public class RookMovesTest {
     @Test
     public void testRookUnblockedMoves() {
 
-        String customFEN = "8/8/8/8/8/8/8/R7 w - - 0 1";
+        String customFEN = "7R/8/8/8/8/8/8/8 w - - 0 1";
 
 
         String[] expectedMoves = {
                 // Horizontal moves along the 1st rank
-                "a1b1", "a1c1", "a1d1", "a1e1", "a1f1", "a1g1", "a1h1",
+                "h8g8", "h8f8", "h8e8", "h8d8", "h8c8", "h8b8", "h8a7",
                 // Vertical moves along the a-file
-                "a1a2", "a1a3", "a1a4", "a1a5", "a1a6", "a1a7", "a1a8"
+                "h8h7", "h8h6", "h8h5", "h8h4", "h8h3", "h8h2", "h8h1"
         };
 
         // Get all legal moves
         String[] allLegalMoves = chessEngine.getLegalMoves(customFEN);
 
         // Filter moves related to the rook on a1
-        String[] rookMoves = filterMovesBySquare(allLegalMoves, "a1");
+        String[] rookMoves = filterMovesBySquare(allLegalMoves, "h8");
 
 
         Arrays.sort(expectedMoves);

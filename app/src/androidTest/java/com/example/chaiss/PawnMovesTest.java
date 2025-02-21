@@ -18,7 +18,7 @@ public class PawnMovesTest {
         String initialFEN = chessEngine.createBoard();
 
         // moves available for pawn
-        String[] expectedMoves = {"e2e3", "e2e4"}; // UCI format for pawn moves
+        String[] expectedMoves = {"e2e5", "e2e4"}; // UCI format for pawn moves
         String[] allLegalMoves = chessEngine.getLegalMoves(initialFEN);
         String[] pawnMoves = filterMovesBySquare(allLegalMoves, "e2");
         assertArrayEquals(expectedMoves, pawnMoves);

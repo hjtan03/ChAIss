@@ -35,6 +35,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_1_8
     }
 }
+
 chaquopy {
     defaultConfig {
         version = "3.8"
@@ -42,7 +43,6 @@ chaquopy {
         pip {
             install("chess")
             install("cairosvg")
-
         }
     }
     productFlavors { }
@@ -50,7 +50,6 @@ chaquopy {
 }
 
 dependencies {
-
     implementation(libs.appcompat)
     implementation(libs.material)
     implementation(libs.activity)
@@ -59,4 +58,11 @@ dependencies {
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
     implementation("com.caverock:androidsvg:1.4")
+    testImplementation("junit:junit:4.13.2")
+
+    // CameraX Dependencies for camera
+    implementation("androidx.camera:camera-core:1.3.0")
+    implementation("androidx.camera:camera-camera2:1.3.0")
+    implementation("androidx.camera:camera-lifecycle:1.3.0")
+    implementation("androidx.camera:camera-view:1.3.0")
 }
