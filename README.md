@@ -53,7 +53,41 @@ firebase innit
 
 # Testing
 
-To be determined.
+## Running Tests
+
+To test our unit and behavioral tests, you can head to this directory and individually run each test to ensure it works. This will also show the process of the tests live on the emulator and if they pass or fail in the terminal if they are run in Android Studio.
+
+The behavioral tests are `AnalysisButtonTest.java` and `MainMenuUITest.java`. The unit tests are `PawnMovesTest.java` and `RookMovesTest.java`.
+
+### Test Directory
+```
+TheDinosaurs / app / src / androidTest / java / com / example / chaiss /
+```
+
+You can view all of our test results in the terminal one by one, or you can run:
+
+```
+./gradlew connectedAndroidTest
+```
+
+to batch run all of our tests. The results will all be in:
+
+```
+/app/build/reports/androidTests/connected/
+```
+
+as HTML files showing the results of the tests.
+
+### Example Output:
+```
+<> .PawnMovesTest.html
+<> com.example.chaiss.AnalysisButtonTest.html
+<> com.example.chaiss.ExampleInstrumentedTest.html
+<> com.example.chaiss.MainMenuUITest.html
+<> com.example.chaiss.RookMovesTest.html
+<> default-package.html
+<> index.html
+```
 
 ## Testing Technology
 
