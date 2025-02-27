@@ -27,7 +27,7 @@ public class GameMode extends AppCompatActivity {
         Button button3D = findViewById(R.id.button_3d);
         button3D.setEnabled(true);
         button3D.setAlpha(1.0f);
-        button3D.setText("3D Mode");
+        button3D.setText("3D Chess");
         button3D.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {

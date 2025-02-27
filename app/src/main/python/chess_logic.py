@@ -10,14 +10,19 @@ def get_legal_moves(fen):
     moves = [move.uci() for move in board.legal_moves]
     return moves
 
-def make_move(fen, move_uci):
+def make_move(fen, move):
     board = chess.Board(fen)
-    move = chess.Move.from_uci(move_uci)
-    if move in board.legal_moves:
-        board.push(move)
-        return board.fen()
-    else:
-        raise ValueError(f"Invalid move: {move_uci}")
+    try:
+        if board.is_legal(chess.Move.from_uci(move)):
+            board.push(chess.Move.from_uci(move))
+        elif len(move) == 5 and move[4] in "qrbn":
+            board.push(chess.Move.from_uci(move))
+        else:
+            return fen
+    except:
+        return fen
+
+    return board.fen()
 
 def get_legal_moves_from_square(fen, square):
     board = chess.Board(fen)
@@ -59,3 +64,8 @@ def check_game_result(fen):
         return "Game Over!"
     else:
         return "Game still in progress"
+
+def is_pawn(fen, square):
+    board = chess.Board(fen)
+    piece = board.piece_at(chess.parse_square(square))
+    return piece is not None and piece.symbol().lower() == 'p'

@@ -11,8 +11,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import android.content.DialogInterface;
 import android.app.AlertDialog;
 
-
-
 import com.caverock.androidsvg.SVG;
 import com.caverock.androidsvg.PreserveAspectRatio;
 import com.caverock.androidsvg.SVGParseException;
@@ -37,7 +35,7 @@ public class PlayActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_play);
 
-        if(!Python.isStarted()) {
+        if (!Python.isStarted()) {
             Python.start(new AndroidPlatform(this));
         }
         py = Python.getInstance();
@@ -62,6 +60,7 @@ public class PlayActivity extends AppCompatActivity {
         ImageView backArrow = findViewById(R.id.back_arrow);
         backArrow.setOnClickListener(v -> finish());
     }
+
     private void showGameOverDialog(String result) {
         new AlertDialog.Builder(this)
                 .setTitle("Game Over")
@@ -75,21 +74,18 @@ public class PlayActivity extends AppCompatActivity {
                 .setNegativeButton("Exit", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        finish(); // Exits Activity
+                        finish();
                     }
                 })
                 .show();
     }
+
     private void startRematch() {
         currentFEN = chessLogic.callAttr("create_board").toString();
         selectedSquare = null;
         legalMoves = null;
-
-        // Updates the board view
         updateBoard();
     }
-
-
 
     private void handleTouch(float x, float y) {
         String square = getSquareFromTouch(x, y);
@@ -117,29 +113,64 @@ public class PlayActivity extends AppCompatActivity {
             }
         } else {
             String move = selectedSquare + square;
-            Log.d("ChessApp", "Attempting move: " + move);
-            try {
-                PyObject result = chessLogic.callAttr("make_move", currentFEN, move);
-                currentFEN = result.toString();
-
-                // Check for game result (win loss or draw
-                PyObject gameResult = chessLogic.callAttr("check_game_result", currentFEN);
-                String resultMessage = gameResult.toString();
-
-                // Display the results
-                if (!resultMessage.equals("Game still ongoing")) {
-                    Toast.makeText(this, resultMessage, Toast.LENGTH_LONG).show();
-                }
-
-                selectedSquare = null;
-                this.legalMoves = null;
-                updateBoard();
-            } catch (Exception e) {
-                Toast.makeText(this, "Invalid move: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                selectedSquare = null;
-                this.legalMoves = null;
-                updateBoard();
+            if (isPawnPromotion(selectedSquare, square)) {
+                showPromotionDialog(move);
+            } else {
+                makeMove(move);
             }
+        }
+    }
+
+    private boolean isPawnPromotion(String from, String to) {
+        char fromFile = from.charAt(0);
+        int fromRank = Character.getNumericValue(from.charAt(1));
+        int toRank = Character.getNumericValue(to.charAt(1));
+        boolean isMovingToBackRank = (fromRank == 7 && toRank == 8) || (fromRank == 2 && toRank == 1);
+        if (!isMovingToBackRank) {
+            return false;
+        }
+        try {
+            PyObject isPawn = chessLogic.callAttr("is_pawn", currentFEN, from);
+            return isPawn.toBoolean();
+        } catch (Exception e) {
+            Log.e("ChessApp", "Error checking if piece is a pawn: " + e.getMessage());
+            return false;
+        }
+    }
+    private void showPromotionDialog(String move) {
+        final String[] promotionPieces = {"q", "r", "b", "n"};
+        new AlertDialog.Builder(this)
+                .setTitle("Choose Promotion Piece")
+                .setItems(new CharSequence[]{"Queen", "Rook", "Bishop", "Knight"},
+                        (dialog, which) -> {
+                            String promotionMove = move + promotionPieces[which];
+                            makeMove(promotionMove);
+                        })
+                .show();
+    }
+
+    private void makeMove(String move) {
+        Log.d("ChessApp", "Attempting move: " + move);
+        try {
+            PyObject result = chessLogic.callAttr("make_move", currentFEN, move);
+            currentFEN = result.toString();
+
+            PyObject gameResult = chessLogic.callAttr("check_game_result", currentFEN);
+            String resultMessage = gameResult.toString();
+
+            if (!resultMessage.equals("Game still in progress")) {
+                Toast.makeText(this, resultMessage, Toast.LENGTH_LONG).show();
+                showGameOverDialog(resultMessage);
+            }
+
+            selectedSquare = null;
+            this.legalMoves = null;
+            updateBoard();
+        } catch (Exception e) {
+            Toast.makeText(this, "Invalid move: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            selectedSquare = null;
+            this.legalMoves = null;
+            updateBoard();
         }
     }
 
@@ -192,6 +223,7 @@ public class PlayActivity extends AppCompatActivity {
             }
         }).start();
     }
+
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
@@ -201,6 +233,7 @@ public class PlayActivity extends AppCompatActivity {
             outState.putStringArrayList("legalMoves", new ArrayList<>(legalMoves));
         }
     }
+
     @Override
     protected void onRestoreInstanceState(Bundle savedInstanceState) {
         super.onRestoreInstanceState(savedInstanceState);
