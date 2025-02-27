@@ -13,6 +13,18 @@ public class MainMenu extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_mainmenu);
 
+        // Find the ANALYSIS button
+        Button analysisButton = findViewById(R.id.button6);
+        analysisButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                // Navigate to AnalysisActivity
+                Intent intent = new Intent(MainMenu.this, AnalysisActivity.class);
+                startActivity(intent);
+            }
+        });
+
+
         // Find the PLAY button
         Button playButton = findViewById(R.id.button2);
         playButton.setOnClickListener(new View.OnClickListener() {

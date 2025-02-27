@@ -51,6 +51,12 @@
             android:name=".SettingsActivity"
             android:exported="true" />
 
+        <!-- Analysis Activity (Newly Added) -->
+        <activity
+            android:name=".AnalysisActivity"
+            android:exported="true" />
+
+
     </application>
 
 </manifest>
