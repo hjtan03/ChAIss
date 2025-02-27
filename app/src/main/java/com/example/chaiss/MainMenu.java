@@ -23,7 +23,7 @@ public class MainMenu extends AppCompatActivity {
                 startActivity(intent);
             }
         });
-
+    // change
 
         // Find the PLAY button
         Button playButton = findViewById(R.id.button2);
