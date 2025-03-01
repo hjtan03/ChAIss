@@ -16,13 +16,14 @@ import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
 
- public class AnalysisActivity extends AppCompatActivity {
+public class AnalysisActivity extends AppCompatActivity {
 
     private Python py;
-    private PyObject chessLogic;
+    private PyObject chessLogic1;
     private String currentFEN;
     private ImageView chessBoardImage;
     private String selectedSquare = null;
+    private boolean isDragging = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,21 +34,17 @@ import com.chaquo.python.android.AndroidPlatform;
             Python.start(new AndroidPlatform(this));
         }
         py = Python.getInstance();
-        chessLogic = py.getModule("chess_logic");
+        chessLogic1 = py.getModule("chess_logic1");
 
         chessBoardImage = findViewById(R.id.chess_board);
-
-        currentFEN = chessLogic.callAttr("create_board").toString();
+        currentFEN = chessLogic1.callAttr("create_board").toString();
         updateBoard();
 
         chessBoardImage.setOnTouchListener(new View.OnTouchListener() {
             @Override
             public boolean onTouch(View v, MotionEvent event) {
-                if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                    handleTouch(event.getX(), event.getY());
-                    return true;
-                }
-                return false;
+                handleTouch(event);
+                return true;
             }
         });
 
@@ -55,26 +52,31 @@ import com.chaquo.python.android.AndroidPlatform;
         backArrow.setOnClickListener(v -> finish());
     }
 
-    private void handleTouch(float x, float y) {
+    private void handleTouch(MotionEvent event) {
+        float x = event.getX();
+        float y = event.getY();
         String square = getSquareFromTouch(x, y);
-        if (square == null) {
-            return;
-        }
 
-        if (selectedSquare == null) {
-            selectedSquare = square;
-        } else {
-            String move = selectedSquare + square;
-            Log.d("ChessApp", "Attempting move: " + move);
-            try {
-                PyObject result = chessLogic.callAttr("make_move", currentFEN, move);
-                currentFEN = result.toString();
+        switch (event.getAction()) {
+            case MotionEvent.ACTION_DOWN:
+                selectedSquare = square;
+                isDragging = true;
+                break;
+
+            case MotionEvent.ACTION_UP:
+                if (isDragging && selectedSquare != null && square != null && !selectedSquare.equals(square)) {
+                    Log.d("ChessApp", "Moving piece: " + selectedSquare + " -> " + square);
+                    try {
+                        PyObject result = chessLogic1.callAttr("move_piece_anywhere", currentFEN, selectedSquare, square);
+                        currentFEN = result.toString();
+                        updateBoard();
+                    } catch (Exception e) {
+                        Toast.makeText(this, "Move error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    }
+                }
                 selectedSquare = null;
-                updateBoard();
-            } catch (Exception e) {
-                Toast.makeText(this, "Invalid move: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                selectedSquare = null;
-            }
+                isDragging = false;
+                break;
         }
     }
 
@@ -95,7 +97,7 @@ import com.chaquo.python.android.AndroidPlatform;
     private void updateBoard() {
         new Thread(() -> {
             try {
-                PyObject svgData = chessLogic.callAttr("render_board", currentFEN);
+                PyObject svgData = chessLogic1.callAttr("render_chess_board", currentFEN);
                 String boardSvg = svgData.toString();
                 runOnUiThread(() -> {
                     try {
@@ -106,12 +108,12 @@ import com.chaquo.python.android.AndroidPlatform;
                         chessBoardImage.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
                         chessBoardImage.setImageDrawable(new PictureDrawable(svg.renderToPicture()));
                     } catch (SVGParseException e) {
-                        Toast.makeText(this, "Error rendering board: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Rendering error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                         e.printStackTrace();
                     }
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, "Error rendering board: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> Toast.makeText(this, "Rendering error: " + e.getMessage(), Toast.LENGTH_LONG).show());
                 e.printStackTrace();
             }
         }).start();
