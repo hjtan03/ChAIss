@@ -5,7 +5,9 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.Button;
 import android.widget.ImageView;
+import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -22,6 +24,7 @@ public class AnalysisActivity extends AppCompatActivity {
     private PyObject chessLogic1;
     private String currentFEN;
     private ImageView chessBoardImage;
+    private TextView analysisText;
     private String selectedSquare = null;
     private boolean isDragging = false;
 
@@ -37,6 +40,9 @@ public class AnalysisActivity extends AppCompatActivity {
         chessLogic1 = py.getModule("chess_logic1");
 
         chessBoardImage = findViewById(R.id.chess_board);
+        analysisText = findViewById(R.id.analysis_text);
+        Button analyzeButton = findViewById(R.id.analyze_button);
+
         currentFEN = chessLogic1.callAttr("create_board").toString();
         updateBoard();
 
@@ -47,6 +53,8 @@ public class AnalysisActivity extends AppCompatActivity {
                 return true;
             }
         });
+
+        analyzeButton.setOnClickListener(v -> analyzePosition());
 
         ImageView backArrow = findViewById(R.id.back_arrow);
         backArrow.setOnClickListener(v -> finish());
@@ -117,5 +125,15 @@ public class AnalysisActivity extends AppCompatActivity {
                 e.printStackTrace();
             }
         }).start();
+    }
+
+    private void analyzePosition() {
+        try {
+            PyObject result = chessLogic1.callAttr("evaluate_position", currentFEN);
+            String evaluation = result.toString();
+            analysisText.setText("Evaluation: " + evaluation);
+        } catch (Exception e) {
+            Toast.makeText(this, "Analysis error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
     }
 }

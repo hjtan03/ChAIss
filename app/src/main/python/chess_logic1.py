@@ -5,6 +5,15 @@ def create_board():
     board = chess.Board()
     return board.fen()
 
+def evaluate_position(fen):
+    board = chess.Board(fen)
+    score = sum(piece_value(piece) for piece in board.piece_map().values())
+    return score
+
+def piece_value(piece):
+    values = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5, chess.QUEEN: 9}
+    return values.get(piece.piece_type, 0) * (1 if piece.color == chess.WHITE else -1)
+
 def get_legal_moves(fen):
     board = chess.Board(fen)
     return [move.uci() for move in board.legal_moves]
