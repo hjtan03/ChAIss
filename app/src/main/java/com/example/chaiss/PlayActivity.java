@@ -1,18 +1,19 @@
 package com.example.chaiss;
 
+import android.content.Intent;
 import android.graphics.drawable.PictureDrawable;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.Toast;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import android.content.DialogInterface;
-import android.app.AlertDialog;
 
-import com.caverock.androidsvg.SVG;
 import com.caverock.androidsvg.PreserveAspectRatio;
+import com.caverock.androidsvg.SVG;
 import com.caverock.androidsvg.SVGParseException;
 import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
@@ -30,10 +31,15 @@ public class PlayActivity extends AppCompatActivity {
     private String selectedSquare = null;
     private List<String> legalMoves = null;
 
+
+    private View overlayContainer;
+    private View overlayMenu;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_play);
+
 
         if (!Python.isStarted()) {
             Python.start(new AndroidPlatform(this));
@@ -41,42 +47,79 @@ public class PlayActivity extends AppCompatActivity {
         py = Python.getInstance();
         chessLogic = py.getModule("chess_logic");
 
+
         chessBoardImage = findViewById(R.id.chess_board);
+        ImageView backArrow = findViewById(R.id.back_arrow);
+
+
+        backArrow.setOnClickListener(v -> finish());
+
 
         currentFEN = chessLogic.callAttr("create_board").toString();
         updateBoard();
 
-        chessBoardImage.setOnTouchListener(new View.OnTouchListener() {
-            @Override
-            public boolean onTouch(View v, MotionEvent event) {
-                if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                    handleTouch(event.getX(), event.getY());
-                    return true;
-                }
-                return false;
+
+        chessBoardImage.setOnTouchListener((v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                handleTouch(event.getX(), event.getY());
+                return true;
+            }
+            return false;
+        });
+
+
+        overlayContainer = findViewById(R.id.overlay_container); // FrameLayout
+        overlayMenu = findViewById(R.id.overlay_menu);           // LinearLayout inside
+
+        Button btnSettings = findViewById(R.id.btn_settings);
+        Button btnMainMenu = findViewById(R.id.btn_main_menu);
+        ImageView optionsButton = findViewById(R.id.options_button);
+
+
+        optionsButton.setOnClickListener(v -> {
+            if (overlayContainer.getVisibility() == View.VISIBLE) {
+                overlayContainer.setVisibility(View.GONE);
+            } else {
+                overlayContainer.setVisibility(View.VISIBLE);
             }
         });
 
-        ImageView backArrow = findViewById(R.id.back_arrow);
-        backArrow.setOnClickListener(v -> finish());
+
+        overlayContainer.setOnClickListener(v -> {
+            overlayContainer.setVisibility(View.GONE);
+        });
+
+
+        overlayMenu.setOnClickListener(v -> {
+            // Do nothing
+        });
+
+
+        btnSettings.setOnClickListener(v -> {
+
+            Intent intent = new Intent(PlayActivity.this, SettingsActivity.class);
+            startActivity(intent);
+
+
+            overlayContainer.setVisibility(View.GONE);
+        });
+
+        btnMainMenu.setOnClickListener(v -> {
+
+            Intent intent = new Intent(PlayActivity.this, MainMenu.class);
+            startActivity(intent);
+
+
+            finish();
+        });
     }
 
     private void showGameOverDialog(String result) {
         new AlertDialog.Builder(this)
                 .setTitle("Game Over")
                 .setMessage("The game is over. " + result + ". Would you like to rematch?")
-                .setPositiveButton("Rematch", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        startRematch();
-                    }
-                })
-                .setNegativeButton("Exit", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        finish();
-                    }
-                })
+                .setPositiveButton("Rematch", (dialog, which) -> startRematch())
+                .setNegativeButton("Exit", (dialog, which) -> finish())
                 .show();
     }
 
@@ -96,15 +139,15 @@ public class PlayActivity extends AppCompatActivity {
             selectedSquare = square;
             try {
                 PyObject legalMovesPy = chessLogic.callAttr("get_legal_moves_from_square", currentFEN, selectedSquare);
-                List<String> legalMoves = new ArrayList<>();
+                List<String> moves = new ArrayList<>();
                 for (PyObject move : legalMovesPy.asList()) {
-                    legalMoves.add(move.toString());
+                    moves.add(move.toString());
                 }
-                if (legalMoves.isEmpty()) {
+                if (moves.isEmpty()) {
                     Toast.makeText(this, "No legal moves from " + selectedSquare, Toast.LENGTH_SHORT).show();
                     selectedSquare = null;
                 } else {
-                    this.legalMoves = legalMoves;
+                    this.legalMoves = moves;
                     updateBoard();
                 }
             } catch (Exception e) {
@@ -137,15 +180,15 @@ public class PlayActivity extends AppCompatActivity {
             return false;
         }
     }
+
     private void showPromotionDialog(String move) {
         final String[] promotionPieces = {"q", "r", "b", "n"};
         new AlertDialog.Builder(this)
                 .setTitle("Choose Promotion Piece")
-                .setItems(new CharSequence[]{"Queen", "Rook", "Bishop", "Knight"},
-                        (dialog, which) -> {
-                            String promotionMove = move + promotionPieces[which];
-                            makeMove(promotionMove);
-                        })
+                .setItems(new CharSequence[]{"Queen", "Rook", "Bishop", "Knight"}, (dialog, which) -> {
+                    String promotionMove = move + promotionPieces[which];
+                    makeMove(promotionMove);
+                })
                 .show();
     }
 
