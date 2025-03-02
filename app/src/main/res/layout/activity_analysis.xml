@@ -54,6 +54,22 @@
         app:layout_constraintEnd_toEndOf="parent"
         android:layout_marginTop="16dp"/>
 
+    <!-- Instructional Text at Bottom -->
+    <TextView
+        android:id="@+id/instruction_text"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="Set up the board how you want and we can quickly evaluate the position given the score of the sides. Simply drag and drop any piece to any square. If you want to take a piece, just drag a piece on top of another piece to capture it. A positive number indicates a winning position while a negative score indicates a losing position."
+        android:textSize="16sp"
+        android:textColor="@android:color/white"
+        android:padding="16dp"
+        android:gravity="center"
+        app:layout_constraintTop_toBottomOf="@id/analysis_text"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        android:layout_marginTop="16dp"/>
+
     <!-- Analysis Text -->
     <TextView
         android:id="@+id/analysis_text"

@@ -131,7 +131,7 @@ public class AnalysisActivity extends AppCompatActivity {
         try {
             PyObject result = chessLogic1.callAttr("evaluate_position", currentFEN);
             String evaluation = result.toString();
-            analysisText.setText("Evaluation: " + evaluation);
+            analysisText.setText("Current Winning/Losing Score Evaluation: " + evaluation);
         } catch (Exception e) {
             Toast.makeText(this, "Analysis error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
