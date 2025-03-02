@@ -55,6 +55,11 @@
         <activity
             android:name=".AnalysisActivity"
             android:exported="true" />
+        
+        <!-- Select Difficulty Activity -->
+        <activity
+            android:name=".SelectDifficultyActivity"
+            android:exported="true" />
 
 
     </application>
