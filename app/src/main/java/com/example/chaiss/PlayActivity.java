@@ -117,7 +117,7 @@ public class PlayActivity extends AppCompatActivity {
     private void showGameOverDialog(String result) {
         new AlertDialog.Builder(this)
                 .setTitle("Game Over")
-                .setMessage("The game is over. " + result + ". Would you like to rematch?")
+                .setMessage("The game is over." + result + "\nWould you like to rematch?")
                 .setPositiveButton("Rematch", (dialog, which) -> startRematch())
                 .setNegativeButton("Exit", (dialog, which) -> finish())
                 .show();
