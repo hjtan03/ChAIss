@@ -57,3 +57,62 @@ def check_game_result(fen):
         return "Game Over!"
     else:
         return "Game still in progress"
+
+def evaluate_pawn_structure(fen):
+    board = chess.Board(fen)
+    pawns = {chess.WHITE: [], chess.BLACK: []}
+
+    for square, piece in board.piece_map().items():
+        if piece.piece_type == chess.PAWN:
+            pawns[piece.color].append(square)
+
+    def count_doubled_and_isolated(pawn_squares):
+        file_dict = {}
+        for square in pawn_squares:
+            file = chess.square_file(square)
+            file_dict[file] = file_dict.get(file, 0) + 1
+
+        doubled_pawns = sum(1 for count in file_dict.values() if count > 1)
+        isolated_pawns = sum(1 for file in file_dict if file-1 not in file_dict and file+1 not in file_dict)
+
+        return doubled_pawns, isolated_pawns
+
+    white_doubled, white_isolated = count_doubled_and_isolated(pawns[chess.WHITE])
+    black_doubled, black_isolated = count_doubled_and_isolated(pawns[chess.BLACK])
+
+    return (white_doubled - black_doubled) * -0.5 + (white_isolated - black_isolated) * -0.5
+
+def evaluate_piece_development(fen):
+    board = chess.Board(fen)
+    developed_pieces = {chess.WHITE: 0, chess.BLACK: 0}
+
+    for square, piece in board.piece_map().items():
+        if piece.piece_type in {chess.KNIGHT, chess.BISHOP}:
+            rank = chess.square_rank(square)
+            if piece.color == chess.WHITE and rank > 1:
+                developed_pieces[chess.WHITE] += 1
+            if piece.color == chess.BLACK and rank < 6:
+                developed_pieces[chess.BLACK] += 1
+
+    return developed_pieces[chess.WHITE] - developed_pieces[chess.BLACK]
+
+def evaluate_king_safety(fen):
+    board = chess.Board(fen)
+    king_safety_score = 0
+
+    for color in [chess.WHITE, chess.BLACK]:
+        king_square = board.king(color)
+        file = chess.square_file(king_square)
+        rank = chess.square_rank(king_square)
+
+        if (color == chess.WHITE and rank == 0) or (color == chess.BLACK and rank == 7):
+            king_safety_score += 1  # Castled king
+
+        pawns_nearby = sum(
+            1 for sq in [chess.square(file + i, rank - 1) for i in range(-1, 2)]
+            if board.piece_at(sq) and board.piece_at(sq).piece_type == chess.PAWN
+        )
+
+        king_safety_score += pawns_nearby * 0.5
+
+    return king_safety_score

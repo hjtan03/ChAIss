@@ -24,12 +24,10 @@ public class AnalysisActivity extends AppCompatActivity {
     private PyObject chessLogic1;
     private String currentFEN;
     private ImageView chessBoardImage;
-    private TextView analysisText;
+    private TextView analysisText, pawnText, developmentText, kingSafetyText;
     private String selectedSquare = null;
     private boolean isDragging = false;
-
     private boolean isLocked = false;
-
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,7 +41,6 @@ public class AnalysisActivity extends AppCompatActivity {
             Toast.makeText(this, isLocked ? "Board Locked" : "Board Unlocked", Toast.LENGTH_SHORT).show();
         });
 
-
         if (!Python.isStarted()) {
             Python.start(new AndroidPlatform(this));
         }
@@ -52,17 +49,17 @@ public class AnalysisActivity extends AppCompatActivity {
 
         chessBoardImage = findViewById(R.id.chess_board);
         analysisText = findViewById(R.id.analysis_text);
+        pawnText = findViewById(R.id.pawn_structure_text);
+        developmentText = findViewById(R.id.piece_development_text);
+        kingSafetyText = findViewById(R.id.king_safety_text);
         Button analyzeButton = findViewById(R.id.analyze_button);
 
         currentFEN = chessLogic1.callAttr("create_board").toString();
         updateBoard();
 
-        chessBoardImage.setOnTouchListener(new View.OnTouchListener() {
-            @Override
-            public boolean onTouch(View v, MotionEvent event) {
-                handleTouch(event);
-                return true;
-            }
+        chessBoardImage.setOnTouchListener((v, event) -> {
+            handleTouch(event);
+            return true;
         });
 
         analyzeButton.setOnClickListener(v -> analyzePosition());
@@ -74,7 +71,7 @@ public class AnalysisActivity extends AppCompatActivity {
     private void handleTouch(MotionEvent event) {
         if (isLocked) {
             Toast.makeText(this, "Board is locked", Toast.LENGTH_SHORT).show();
-            return; // Prevent movement
+            return;
         }
 
         float x = event.getX();
@@ -103,7 +100,6 @@ public class AnalysisActivity extends AppCompatActivity {
                 break;
         }
     }
-
 
     private String getSquareFromTouch(float x, float y) {
         int boardSize = chessBoardImage.getWidth();
@@ -146,9 +142,16 @@ public class AnalysisActivity extends AppCompatActivity {
 
     private void analyzePosition() {
         try {
-            PyObject result = chessLogic1.callAttr("evaluate_position", currentFEN);
-            String evaluation = result.toString();
-            analysisText.setText("Current Winning/Losing Score Evaluation: " + evaluation);
+            String eval = chessLogic1.callAttr("evaluate_position", currentFEN).toString();
+            String pawnEval = chessLogic1.callAttr("evaluate_pawn_structure", currentFEN).toString();
+            String developmentEval = chessLogic1.callAttr("evaluate_piece_development", currentFEN).toString();
+            String kingSafetyEval = chessLogic1.callAttr("evaluate_king_safety", currentFEN).toString();
+
+            analysisText.setText("Evaluation: " + eval);
+            pawnText.setText("Pawn Structure Score: " + pawnEval);
+            developmentText.setText("Piece Development Score: " + developmentEval);
+            kingSafetyText.setText("King Safety Score: " + kingSafetyEval);
+
         } catch (Exception e) {
             Toast.makeText(this, "Analysis error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
