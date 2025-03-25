@@ -70,6 +70,15 @@
         app:layout_constraintBottom_toBottomOf="parent"
         android:layout_marginTop="16dp"/>
 
+    <Button
+        android:id="@+id/lock_button"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Lock"
+        android:layout_marginTop="10dp"
+        android:layout_gravity="center_horizontal"/>
+
+
     <!-- Analysis Text -->
     <TextView
         android:id="@+id/analysis_text"

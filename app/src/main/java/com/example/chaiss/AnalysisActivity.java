@@ -28,10 +28,21 @@ public class AnalysisActivity extends AppCompatActivity {
     private String selectedSquare = null;
     private boolean isDragging = false;
 
+    private boolean isLocked = false;
+
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_analysis);
+
+        Button lockButton = findViewById(R.id.lock_button);
+        lockButton.setOnClickListener(v -> {
+            isLocked = !isLocked;
+            lockButton.setText(isLocked ? "Unlock" : "Lock");
+            Toast.makeText(this, isLocked ? "Board Locked" : "Board Unlocked", Toast.LENGTH_SHORT).show();
+        });
+
 
         if (!Python.isStarted()) {
             Python.start(new AndroidPlatform(this));
@@ -61,6 +72,11 @@ public class AnalysisActivity extends AppCompatActivity {
     }
 
     private void handleTouch(MotionEvent event) {
+        if (isLocked) {
+            Toast.makeText(this, "Board is locked", Toast.LENGTH_SHORT).show();
+            return; // Prevent movement
+        }
+
         float x = event.getX();
         float y = event.getY();
         String square = getSquareFromTouch(x, y);
@@ -87,6 +103,7 @@ public class AnalysisActivity extends AppCompatActivity {
                 break;
         }
     }
+
 
     private String getSquareFromTouch(float x, float y) {
         int boardSize = chessBoardImage.getWidth();
