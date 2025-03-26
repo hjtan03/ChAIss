@@ -2,6 +2,8 @@ package com.example.chaiss;
 
 import android.content.Intent;
 import android.graphics.drawable.PictureDrawable;
+import android.media.AudioAttributes;
+import android.media.SoundPool;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.MotionEvent;
@@ -31,15 +33,17 @@ public class PlayActivity extends AppCompatActivity {
     private String selectedSquare = null;
     private List<String> legalMoves = null;
 
-
     private View overlayContainer;
     private View overlayMenu;
+
+    // SoundPool
+    private SoundPool soundPool;
+    private int moveSoundId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_play);
-
 
         if (!Python.isStarted()) {
             Python.start(new AndroidPlatform(this));
@@ -47,17 +51,26 @@ public class PlayActivity extends AppCompatActivity {
         py = Python.getInstance();
         chessLogic = py.getModule("chess_logic");
 
-
         chessBoardImage = findViewById(R.id.chess_board);
         ImageView backArrow = findViewById(R.id.back_arrow);
 
+        // Initialize SoundPool
+        AudioAttributes audioAttributes = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build();
+
+        soundPool = new SoundPool.Builder()
+                .setMaxStreams(1)
+                .setAudioAttributes(audioAttributes)
+                .build();
+
+        moveSoundId = soundPool.load(this, R.raw.piece_move, 1);
 
         backArrow.setOnClickListener(v -> finish());
 
-
         currentFEN = chessLogic.callAttr("create_board").toString();
         updateBoard();
-
 
         chessBoardImage.setOnTouchListener((v, event) -> {
             if (event.getAction() == MotionEvent.ACTION_DOWN) {
@@ -67,14 +80,12 @@ public class PlayActivity extends AppCompatActivity {
             return false;
         });
 
-
-        overlayContainer = findViewById(R.id.overlay_container); // FrameLayout
-        overlayMenu = findViewById(R.id.overlay_menu);           // LinearLayout inside
+        overlayContainer = findViewById(R.id.overlay_container);
+        overlayMenu = findViewById(R.id.overlay_menu);
 
         Button btnSettings = findViewById(R.id.btn_settings);
         Button btnMainMenu = findViewById(R.id.btn_main_menu);
         ImageView optionsButton = findViewById(R.id.options_button);
-
 
         optionsButton.setOnClickListener(v -> {
             if (overlayContainer.getVisibility() == View.VISIBLE) {
@@ -84,32 +95,19 @@ public class PlayActivity extends AppCompatActivity {
             }
         });
 
-
-        overlayContainer.setOnClickListener(v -> {
-            overlayContainer.setVisibility(View.GONE);
-        });
-
-
+        overlayContainer.setOnClickListener(v -> overlayContainer.setVisibility(View.GONE));
         overlayMenu.setOnClickListener(v -> {
-            // Do nothing
         });
-
 
         btnSettings.setOnClickListener(v -> {
-
             Intent intent = new Intent(PlayActivity.this, SettingsActivity.class);
             startActivity(intent);
-
-
             overlayContainer.setVisibility(View.GONE);
         });
 
         btnMainMenu.setOnClickListener(v -> {
-
             Intent intent = new Intent(PlayActivity.this, MainMenu.class);
             startActivity(intent);
-
-
             finish();
         });
     }
@@ -198,6 +196,11 @@ public class PlayActivity extends AppCompatActivity {
             PyObject result = chessLogic.callAttr("make_move", currentFEN, move);
             currentFEN = result.toString();
 
+            // Play sound
+            if (moveSoundId != 0 && soundPool != null) {
+                soundPool.play(moveSoundId, 1, 1, 0, 0, 1);
+            }
+
             PyObject gameResult = chessLogic.callAttr("check_game_result", currentFEN);
             String resultMessage = gameResult.toString();
 
@@ -284,5 +287,14 @@ public class PlayActivity extends AppCompatActivity {
         selectedSquare = savedInstanceState.getString("selectedSquare");
         legalMoves = savedInstanceState.getStringArrayList("legalMoves");
         updateBoard();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (soundPool != null) {
+            soundPool.release();
+            soundPool = null;
+        }
     }
 }
