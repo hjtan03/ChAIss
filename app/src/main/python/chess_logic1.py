@@ -43,7 +43,21 @@ def move_piece_anywhere(fen, from_square, to_square):
 
 def render_chess_board(fen):
     board = chess.Board(fen)
-    return chess.svg.board(board, size=400)
+    squares = {}
+
+    # Define starting positions for back-rank pieces (except pawns)
+    back_rank_squares = {
+        chess.WHITE: {chess.A1, chess.B1, chess.C1, chess.D1, chess.E1, chess.F1, chess.G1, chess.H1},
+        chess.BLACK: {chess.A8, chess.B8, chess.C8, chess.D8, chess.E8, chess.F8, chess.G8, chess.H8},
+    }
+
+    # Apply "X" to all back-rank pieces that haven't moved
+    for square, piece in board.piece_map().items():
+        if square in back_rank_squares[piece.color]:
+            squares[square] = "X"
+
+    return chess.svg.board(board, size=400, squares=squares)
+
 
 def check_game_result(fen):
     board = chess.Board(fen)
