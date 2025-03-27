@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity;
 public class SettingsActivity extends AppCompatActivity {
 
     private Button soundButton;
+    private Button customizeBoardButton;
     private SharedPreferences preferences;
     private boolean isSoundOn;
 
@@ -26,6 +27,7 @@ public class SettingsActivity extends AppCompatActivity {
 
 
         soundButton = findViewById(R.id.button3);
+        customizeBoardButton = findViewById(R.id.button4);
         updateSoundButtonText(); // Set initial text based on preference
 
         // Toggle sound setting on button click
@@ -41,6 +43,14 @@ public class SettingsActivity extends AppCompatActivity {
 
 
                 updateSoundButtonText();
+            }
+        });
+
+        customizeBoardButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                Intent intent = new Intent(SettingsActivity.this, CustomizeBoardActivity.class);
+                startActivity(intent);
             }
         });
 
