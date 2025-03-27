@@ -20,9 +20,11 @@ import com.caverock.androidsvg.SVGParseException;
 import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
-
+import android.os.Handler;
+import android.os.Looper;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 public class PlayActivity extends AppCompatActivity {
 
@@ -35,6 +37,7 @@ public class PlayActivity extends AppCompatActivity {
 
     private View overlayContainer;
     private View overlayMenu;
+    private boolean easyMode = true;
 
     // SoundPool
     private SoundPool soundPool;
@@ -166,7 +169,7 @@ public class PlayActivity extends AppCompatActivity {
         char fromFile = from.charAt(0);
         int fromRank = Character.getNumericValue(from.charAt(1));
         int toRank = Character.getNumericValue(to.charAt(1));
-        boolean isMovingToBackRank = (fromRank == 7 && toRank == 8) || (fromRank == 2 && toRank == 1);
+        boolean isMovingToBackRank = (fromRank == 7 && toRank == 8);
         if (!isMovingToBackRank) {
             return false;
         }
@@ -191,33 +194,39 @@ public class PlayActivity extends AppCompatActivity {
     }
 
     private void makeMove(String move) {
-        Log.d("ChessApp", "Attempting move: " + move);
         try {
             PyObject result = chessLogic.callAttr("make_move", currentFEN, move);
             currentFEN = result.toString();
 
-            // Play sound
+            // Play move sound
             if (moveSoundId != 0 && soundPool != null) {
                 soundPool.play(moveSoundId, 1, 1, 0, 0, 1);
             }
 
             PyObject gameResult = chessLogic.callAttr("check_game_result", currentFEN);
-            String resultMessage = gameResult.toString();
-
-            if (!resultMessage.equals("Game still in progress")) {
-                Toast.makeText(this, resultMessage, Toast.LENGTH_LONG).show();
-                showGameOverDialog(resultMessage);
+            if (!gameResult.toString().equals("Game still in progress")) {
+                showGameOverDialog(gameResult.toString());
+                return;
             }
 
             selectedSquare = null;
             this.legalMoves = null;
             updateBoard();
+
+            if (easyMode && isBlackTurn()) {
+                new Handler(Looper.getMainLooper()).postDelayed(this::makeRandomAIMove, 500);
+            }
         } catch (Exception e) {
             Toast.makeText(this, "Invalid move: " + e.getMessage(), Toast.LENGTH_SHORT).show();
             selectedSquare = null;
             this.legalMoves = null;
             updateBoard();
         }
+    }
+
+    private boolean isBlackTurn() {
+        char currentTurn = currentFEN.split(" ")[1].charAt(0); // 'w' for white, 'b' for black
+        return currentTurn == 'b';
     }
 
     private String getSquareFromTouch(float x, float y) {
@@ -295,6 +304,24 @@ public class PlayActivity extends AppCompatActivity {
         if (soundPool != null) {
             soundPool.release();
             soundPool = null;
+        }
+    }
+    // random moves from black. Logic found in chess_logic
+    private void makeRandomAIMove() {
+        try {
+            PyObject legalMovesPy = chessLogic.callAttr("get_legal_moves", currentFEN);
+            List<String> legalMoves = new ArrayList<>();
+            for (PyObject move : legalMovesPy.asList()) {
+                legalMoves.add(move.toString());
+            }
+
+            if (!legalMoves.isEmpty()) {
+                String randomMove = legalMoves.get(new Random().nextInt(legalMoves.size()));
+                Log.d("ChessApp", "AI Move: " + randomMove);
+                makeMove(randomMove);
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "AI move error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
 }

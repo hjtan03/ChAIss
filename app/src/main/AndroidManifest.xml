@@ -41,9 +41,15 @@
             android:name=".CameraActivity"
             android:exported="true" />
 
-        <!-- Play Activity -->
+        <!-- Difficulties -->
         <activity
             android:name=".PlayActivity"
+            android:exported="true" />
+        <activity
+            android:name=".MediumActivity"
+            android:exported="true" />
+        <activity
+            android:name=".HardActivity"
             android:exported="true" />
 
         <!-- Settings Activity -->

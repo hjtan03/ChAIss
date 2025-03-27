@@ -1,0 +1,327 @@
+package com.example.chaiss;
+
+import android.content.Intent;
+import android.graphics.drawable.PictureDrawable;
+import android.media.AudioAttributes;
+import android.media.SoundPool;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.MotionEvent;
+import android.view.View;
+import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.Toast;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.caverock.androidsvg.PreserveAspectRatio;
+import com.caverock.androidsvg.SVG;
+import com.caverock.androidsvg.SVGParseException;
+import com.chaquo.python.PyObject;
+import com.chaquo.python.Python;
+import com.chaquo.python.android.AndroidPlatform;
+import android.os.Handler;
+import android.os.Looper;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+public class HardActivity extends AppCompatActivity {
+
+    private Python py;
+    private PyObject chessLogic;
+    private String currentFEN;
+    private ImageView chessBoardImage;
+    private String selectedSquare = null;
+    private List<String> legalMoves = null;
+
+    private View overlayContainer;
+    private View overlayMenu;
+    private boolean hardMode = true;
+
+    // SoundPool
+    private SoundPool soundPool;
+    private int moveSoundId;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_play);
+
+        if (!Python.isStarted()) {
+            Python.start(new AndroidPlatform(this));
+        }
+        py = Python.getInstance();
+        chessLogic = py.getModule("chess_logic");
+
+        chessBoardImage = findViewById(R.id.chess_board);
+        ImageView backArrow = findViewById(R.id.back_arrow);
+
+        // Initialize SoundPool
+        AudioAttributes audioAttributes = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build();
+
+        soundPool = new SoundPool.Builder()
+                .setMaxStreams(1)
+                .setAudioAttributes(audioAttributes)
+                .build();
+
+        moveSoundId = soundPool.load(this, R.raw.piece_move, 1);
+
+        backArrow.setOnClickListener(v -> finish());
+
+        currentFEN = chessLogic.callAttr("create_board").toString();
+        updateBoard();
+
+        chessBoardImage.setOnTouchListener((v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                handleTouch(event.getX(), event.getY());
+                return true;
+            }
+            return false;
+        });
+
+        overlayContainer = findViewById(R.id.overlay_container);
+        overlayMenu = findViewById(R.id.overlay_menu);
+
+        Button btnSettings = findViewById(R.id.btn_settings);
+        Button btnMainMenu = findViewById(R.id.btn_main_menu);
+        ImageView optionsButton = findViewById(R.id.options_button);
+
+        optionsButton.setOnClickListener(v -> {
+            if (overlayContainer.getVisibility() == View.VISIBLE) {
+                overlayContainer.setVisibility(View.GONE);
+            } else {
+                overlayContainer.setVisibility(View.VISIBLE);
+            }
+        });
+
+        overlayContainer.setOnClickListener(v -> overlayContainer.setVisibility(View.GONE));
+        overlayMenu.setOnClickListener(v -> {
+        });
+
+        btnSettings.setOnClickListener(v -> {
+            Intent intent = new Intent(HardActivity.this, SettingsActivity.class);
+            startActivity(intent);
+            overlayContainer.setVisibility(View.GONE);
+        });
+
+        btnMainMenu.setOnClickListener(v -> {
+            Intent intent = new Intent(HardActivity.this, MainMenu.class);
+            startActivity(intent);
+            finish();
+        });
+    }
+
+    private void showGameOverDialog(String result) {
+        new AlertDialog.Builder(this)
+                .setTitle("Game Over")
+                .setMessage("The game is over. " + result + "\nWould you like to rematch?")
+                .setPositiveButton("Rematch", (dialog, which) -> startRematch())
+                .setNegativeButton("Exit", (dialog, which) -> finish())
+                .show();
+    }
+
+    private void startRematch() {
+        currentFEN = chessLogic.callAttr("create_board").toString();
+        selectedSquare = null;
+        legalMoves = null;
+        updateBoard();
+    }
+
+    private void handleTouch(float x, float y) {
+        String square = getSquareFromTouch(x, y);
+        if (square == null) {
+            return;
+        }
+        if (selectedSquare == null) {
+            selectedSquare = square;
+            try {
+                PyObject legalMovesPy = chessLogic.callAttr("get_legal_moves_from_square", currentFEN, selectedSquare);
+                List<String> moves = new ArrayList<>();
+                for (PyObject move : legalMovesPy.asList()) {
+                    moves.add(move.toString());
+                }
+                if (moves.isEmpty()) {
+                    Toast.makeText(this, "No legal moves from " + selectedSquare, Toast.LENGTH_SHORT).show();
+                    selectedSquare = null;
+                } else {
+                    this.legalMoves = moves;
+                    updateBoard();
+                }
+            } catch (Exception e) {
+                Toast.makeText(this, "Error finding legal moves: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                selectedSquare = null;
+            }
+        } else {
+            String move = selectedSquare + square;
+            if (isPawnPromotion(selectedSquare, square)) {
+                showPromotionDialog(move);
+            } else {
+                makeMove(move);
+            }
+        }
+    }
+
+    private boolean isPawnPromotion(String from, String to) {
+        char fromFile = from.charAt(0);
+        int fromRank = Character.getNumericValue(from.charAt(1));
+        int toRank = Character.getNumericValue(to.charAt(1));
+        boolean isMovingToBackRank = (fromRank == 7 && toRank == 8);
+        if (!isMovingToBackRank) {
+            return false;
+        }
+        try {
+            PyObject isPawn = chessLogic.callAttr("is_pawn", currentFEN, from);
+            return isPawn.toBoolean();
+        } catch (Exception e) {
+            Log.e("ChessApp", "Error checking if piece is a pawn: " + e.getMessage());
+            return false;
+        }
+    }
+
+    private void showPromotionDialog(String move) {
+        final String[] promotionPieces = {"q", "r", "b", "n"};
+        new AlertDialog.Builder(this)
+                .setTitle("Choose Promotion Piece")
+                .setItems(new CharSequence[]{"Queen", "Rook", "Bishop", "Knight"}, (dialog, which) -> {
+                    String promotionMove = move + promotionPieces[which];
+                    makeMove(promotionMove);
+                })
+                .show();
+    }
+
+    private void makeMove(String move) {
+        try {
+            PyObject result = chessLogic.callAttr("make_move", currentFEN, move);
+            currentFEN = result.toString();
+
+            // Play move sound
+            if (moveSoundId != 0 && soundPool != null) {
+                soundPool.play(moveSoundId, 1, 1, 0, 0, 1);
+            }
+
+            PyObject gameResult = chessLogic.callAttr("check_game_result", currentFEN);
+            if (!gameResult.toString().equals("Game still in progress")) {
+                showGameOverDialog(gameResult.toString());
+                return;
+            }
+
+            selectedSquare = null;
+            this.legalMoves = null;
+            updateBoard();
+
+            if (hardMode && isBlackTurn()) {
+                new Handler(Looper.getMainLooper()).postDelayed(this::makeRandomAIMove, 500);
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "Invalid move: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            selectedSquare = null;
+            this.legalMoves = null;
+            updateBoard();
+        }
+    }
+
+    private boolean isBlackTurn() {
+        char currentTurn = currentFEN.split(" ")[1].charAt(0); // 'w' for white, 'b' for black
+        return currentTurn == 'b';
+    }
+
+    private String getSquareFromTouch(float x, float y) {
+        int boardSize = chessBoardImage.getWidth();
+        int squareSize = boardSize / 8;
+
+        int col = (int) (x / squareSize);
+        int row = 7 - (int) (y / squareSize);
+
+        if (col < 0 || col > 7 || row < 0 || row > 7) {
+            return null;
+        }
+
+        char file = (char) ('a' + col);
+        int rank = row + 1;
+
+        return "" + file + rank;
+    }
+
+    private void updateBoard() {
+        new Thread(() -> {
+            try {
+                PyObject svgData;
+                if (selectedSquare != null && legalMoves != null) {
+                    String[] legalMovesArray = legalMoves.toArray(new String[0]);
+                    svgData = chessLogic.callAttr("render_board", currentFEN, selectedSquare, (Object) legalMovesArray);
+                } else {
+                    svgData = chessLogic.callAttr("render_board", currentFEN);
+                }
+                String boardSvg = svgData.toString();
+                runOnUiThread(() -> {
+                    try {
+                        SVG svg = SVG.getFromString(boardSvg);
+                        svg.setDocumentWidth("100%");
+                        svg.setDocumentHeight("100%");
+                        svg.setDocumentPreserveAspectRatio(PreserveAspectRatio.LETTERBOX);
+                        chessBoardImage.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+                        chessBoardImage.setImageDrawable(new PictureDrawable(svg.renderToPicture()));
+                    } catch (SVGParseException e) {
+                        Toast.makeText(this, "Error rendering board: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                        e.printStackTrace();
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    Toast.makeText(this, "Error rendering board: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+                e.printStackTrace();
+            }
+        }).start();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString("currentFEN", currentFEN);
+        outState.putString("selectedSquare", selectedSquare);
+        if (legalMoves != null) {
+            outState.putStringArrayList("legalMoves", new ArrayList<>(legalMoves));
+        }
+    }
+
+    @Override
+    protected void onRestoreInstanceState(Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        currentFEN = savedInstanceState.getString("currentFEN");
+        selectedSquare = savedInstanceState.getString("selectedSquare");
+        legalMoves = savedInstanceState.getStringArrayList("legalMoves");
+        updateBoard();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (soundPool != null) {
+            soundPool.release();
+            soundPool = null;
+        }
+    }
+    // random moves from black. Logic found in chess_logic
+    private void makeRandomAIMove() {
+        try {
+            PyObject legalMovesPy = chessLogic.callAttr("get_legal_moves", currentFEN);
+            List<String> legalMoves = new ArrayList<>();
+            for (PyObject move : legalMovesPy.asList()) {
+                legalMoves.add(move.toString());
+            }
+
+            if (!legalMoves.isEmpty()) {
+                String randomMove = legalMoves.get(new Random().nextInt(legalMoves.size()));
+                Log.d("ChessApp", "AI Move: " + randomMove);
+                makeMove(randomMove);
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "AI move error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
+}

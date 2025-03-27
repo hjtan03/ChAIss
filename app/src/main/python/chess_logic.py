@@ -69,3 +69,13 @@ def is_pawn(fen, square):
     board = chess.Board(fen)
     piece = board.piece_at(chess.parse_square(square))
     return piece is not None and piece.symbol().lower() == 'p'
+
+def get_random_move(fen):
+    board = chess.Board(fen)
+    legal_moves = list(board.legal_moves)
+
+    if not legal_moves:
+        return None
+
+    random_move = random.choice(legal_moves)
+    return random_move.uci()
