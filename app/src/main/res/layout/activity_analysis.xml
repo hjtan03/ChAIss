@@ -131,4 +131,15 @@
         app:layout_constraintTop_toTopOf="parent"
         android:layout_margin="8dp"/>
 
+    <Button
+        android:id="@+id/reset_button"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Reset Board"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_marginBottom="16dp"
+        android:layout_marginEnd="16dp"/>
+
+
 </androidx.constraintlayout.widget.ConstraintLayout>

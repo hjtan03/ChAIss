@@ -72,6 +72,12 @@ public class AnalysisActivity extends AppCompatActivity {
         ImageButton infoButton = findViewById(R.id.info_button);
         infoButton.setOnClickListener(view -> showInstructionsDialog());
 
+        Button resetButton = findViewById(R.id.reset_button);
+        resetButton.setOnClickListener(v -> {
+            currentFEN = chessLogic1.callAttr("create_board").toString();
+            updateBoard();
+            Toast.makeText(this, "Board Reset", Toast.LENGTH_SHORT).show();});
+
     }
 
 
