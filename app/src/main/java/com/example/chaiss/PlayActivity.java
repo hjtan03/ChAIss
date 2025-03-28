@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Random;
 
 public class PlayActivity extends AppCompatActivity {
+    private boolean userIsWhite;
 
     private Python py;
     private PyObject chessLogic;
@@ -37,8 +38,6 @@ public class PlayActivity extends AppCompatActivity {
 
     private View overlayContainer;
     private View overlayMenu;
-    private boolean easyMode = true;
-
     // SoundPool
     private SoundPool soundPool;
     private int moveSoundId;
@@ -113,6 +112,7 @@ public class PlayActivity extends AppCompatActivity {
             startActivity(intent);
             finish();
         });
+        showColorSelectionDialog();
     }
 
     private void showGameOverDialog(String result) {
@@ -166,13 +166,24 @@ public class PlayActivity extends AppCompatActivity {
     }
 
     private boolean isPawnPromotion(String from, String to) {
-        char fromFile = from.charAt(0);
         int fromRank = Character.getNumericValue(from.charAt(1));
         int toRank = Character.getNumericValue(to.charAt(1));
-        boolean isMovingToBackRank = (fromRank == 7 && toRank == 8);
-        if (!isMovingToBackRank) {
+
+        boolean isWhitePromotion, isBlackPromotion;
+
+        // Determine promotion conditions based on player's color
+        if (userIsWhite) {
+            isWhitePromotion = (fromRank == 7 && toRank == 8);
+            isBlackPromotion = false;  // Bot should not promote on user's turn
+        } else {
+            isWhitePromotion = false;  // Bot should not promote on user's turn
+            isBlackPromotion = (fromRank == 2 && toRank == 1);
+        }
+
+        if (!isWhitePromotion && !isBlackPromotion) {
             return false;
         }
+
         try {
             PyObject isPawn = chessLogic.callAttr("is_pawn", currentFEN, from);
             return isPawn.toBoolean();
@@ -198,10 +209,7 @@ public class PlayActivity extends AppCompatActivity {
             PyObject result = chessLogic.callAttr("make_move", currentFEN, move);
             currentFEN = result.toString();
 
-            // Play move sound
-            if (moveSoundId != 0 && soundPool != null) {
-                soundPool.play(moveSoundId, 1, 1, 0, 0, 1);
-            }
+            soundPool.play(moveSoundId, 1, 1, 0, 0, 1);
 
             PyObject gameResult = chessLogic.callAttr("check_game_result", currentFEN);
             if (!gameResult.toString().equals("Game still in progress")) {
@@ -210,16 +218,16 @@ public class PlayActivity extends AppCompatActivity {
             }
 
             selectedSquare = null;
-            this.legalMoves = null;
+            legalMoves = null;
             updateBoard();
 
-            if (easyMode && isBlackTurn()) {
-                new Handler(Looper.getMainLooper()).postDelayed(this::makeRandomAIMove, 500);
+            if (isBotTurn()) {
+                new Handler(Looper.getMainLooper()).postDelayed(this::makeRandomAIMove, 2000);
             }
         } catch (Exception e) {
             Toast.makeText(this, "Invalid move: " + e.getMessage(), Toast.LENGTH_SHORT).show();
             selectedSquare = null;
-            this.legalMoves = null;
+            legalMoves = null;
             updateBoard();
         }
     }
@@ -308,20 +316,55 @@ public class PlayActivity extends AppCompatActivity {
     }
     // random moves from black. Logic found in chess_logic
     private void makeRandomAIMove() {
-        try {
-            PyObject legalMovesPy = chessLogic.callAttr("get_legal_moves", currentFEN);
-            List<String> legalMoves = new ArrayList<>();
-            for (PyObject move : legalMovesPy.asList()) {
-                legalMoves.add(move.toString());
-            }
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            try {
+                PyObject legalMovesPy = chessLogic.callAttr("get_legal_moves", currentFEN);
+                List<String> legalMoves = new ArrayList<>();
+                for (PyObject move : legalMovesPy.asList()) {
+                    legalMoves.add(move.toString());
+                }
 
-            if (!legalMoves.isEmpty()) {
-                String randomMove = legalMoves.get(new Random().nextInt(legalMoves.size()));
-                Log.d("ChessApp", "AI Move: " + randomMove);
-                makeMove(randomMove);
+                if (!legalMoves.isEmpty()) {
+                    String randomMove = legalMoves.get(new Random().nextInt(legalMoves.size()));
+                    Log.d("ChessApp", "AI Move: " + randomMove);
+                    makeMove(randomMove);
+                }
+            } catch (Exception e) {
+                Toast.makeText(this, "AI move error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
             }
-        } catch (Exception e) {
-            Toast.makeText(this, "AI move error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-        }
+        }, 2000);
     }
+    private void showColorSelectionDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("Choose Your Color")
+                .setMessage("Do you want to play as White or Black?")
+                .setPositiveButton("White", (dialog, which) -> {
+                    userIsWhite = true;
+                    startGame();
+                })
+                .setNegativeButton("Black", (dialog, which) -> {
+                    userIsWhite = false;
+                    startGame();
+                    new Handler(Looper.getMainLooper()).postDelayed(this::makeRandomAIMove, 2000);
+                })
+                .setCancelable(false)
+                .show();
+    }
+    private void startGame() {
+        currentFEN = chessLogic.callAttr("create_board").toString();
+        updateBoard();
+
+        chessBoardImage.setOnTouchListener((v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                handleTouch(event.getX(), event.getY());
+                return true;
+            }
+            return false;
+        });
+    }
+    private boolean isBotTurn() {
+        char currentTurn = currentFEN.split(" ")[1].charAt(0); // 'w' for white, 'b' for black
+        return (userIsWhite && currentTurn == 'b') || (!userIsWhite && currentTurn == 'w');
+    }
+
 }
