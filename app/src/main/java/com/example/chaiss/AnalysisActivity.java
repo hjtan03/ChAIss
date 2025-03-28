@@ -1,5 +1,7 @@
 package com.example.chaiss;
 
+import android.app.AlertDialog;
+import android.widget.ImageButton;
 import android.graphics.drawable.PictureDrawable;
 import android.os.Bundle;
 import android.util.Log;
@@ -66,6 +68,19 @@ public class AnalysisActivity extends AppCompatActivity {
 
         ImageView backArrow = findViewById(R.id.back_arrow);
         backArrow.setOnClickListener(v -> finish());
+
+        ImageButton infoButton = findViewById(R.id.info_button);
+        infoButton.setOnClickListener(view -> showInstructionsDialog());
+
+    }
+
+
+    private void showInstructionsDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Instructions");
+        builder.setMessage("Set up the board how you want, and we will quickly evaluate the position given the score of both sides. Simply drag and drop any piece to any square. If you want to take a piece, just drag a piece on top of another to capture it. A positive number indicates a winning position, while a negative score indicates a losing position.");
+        builder.setPositiveButton("OK", (dialog, which) -> dialog.dismiss());
+        builder.show();
     }
 
     private void handleTouch(MotionEvent event) {
