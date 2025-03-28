@@ -136,6 +136,9 @@ public class PlayActivity extends AppCompatActivity {
         if (square == null) {
             return;
         }
+        if (isBotTurn()) {
+            return;
+        }
         if (selectedSquare == null) {
             selectedSquare = square;
             try {
