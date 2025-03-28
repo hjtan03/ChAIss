@@ -173,13 +173,11 @@ public class PlayActivity extends AppCompatActivity {
         int toRank = Character.getNumericValue(to.charAt(1));
 
         boolean isWhitePromotion, isBlackPromotion;
-
-        // Determine promotion conditions based on player's color
         if (userIsWhite) {
             isWhitePromotion = (fromRank == 7 && toRank == 8);
-            isBlackPromotion = false;  // Bot should not promote on user's turn
+            isBlackPromotion = false;
         } else {
-            isWhitePromotion = false;  // Bot should not promote on user's turn
+            isWhitePromotion = false;
             isBlackPromotion = (fromRank == 2 && toRank == 1);
         }
 
@@ -233,11 +231,6 @@ public class PlayActivity extends AppCompatActivity {
             legalMoves = null;
             updateBoard();
         }
-    }
-
-    private boolean isBlackTurn() {
-        char currentTurn = currentFEN.split(" ")[1].charAt(0); // 'w' for white, 'b' for black
-        return currentTurn == 'b';
     }
 
     private String getSquareFromTouch(float x, float y) {
@@ -366,7 +359,7 @@ public class PlayActivity extends AppCompatActivity {
         });
     }
     private boolean isBotTurn() {
-        char currentTurn = currentFEN.split(" ")[1].charAt(0); // 'w' for white, 'b' for black
+        char currentTurn = currentFEN.split(" ")[1].charAt(0);
         return (userIsWhite && currentTurn == 'b') || (!userIsWhite && currentTurn == 'w');
     }
 

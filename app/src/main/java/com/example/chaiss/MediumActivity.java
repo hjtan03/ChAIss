@@ -174,13 +174,11 @@ public class MediumActivity extends AppCompatActivity {
         int toRank = Character.getNumericValue(to.charAt(1));
 
         boolean isWhitePromotion, isBlackPromotion;
-
-        // Determine promotion conditions based on player's color
         if (userIsWhite) {
             isWhitePromotion = (fromRank == 7 && toRank == 8);
-            isBlackPromotion = false;  // Bot should not promote on user's turn
+            isBlackPromotion = false;
         } else {
-            isWhitePromotion = false;  // Bot should not promote on user's turn
+            isWhitePromotion = false;
             isBlackPromotion = (fromRank == 2 && toRank == 1);
         }
 
@@ -226,7 +224,7 @@ public class MediumActivity extends AppCompatActivity {
             updateBoard();
 
             if (isBotTurn()) {
-                new Handler(Looper.getMainLooper()).postDelayed(this::makeRandomAIMove, 2000);
+                new Handler(Looper.getMainLooper()).postDelayed(this::makeMediumAIMove, 2000);
             }
         } catch (Exception e) {
             Toast.makeText(this, "Invalid move: " + e.getMessage(), Toast.LENGTH_SHORT).show();
@@ -234,11 +232,6 @@ public class MediumActivity extends AppCompatActivity {
             legalMoves = null;
             updateBoard();
         }
-    }
-
-    private boolean isBlackTurn() {
-        char currentTurn = currentFEN.split(" ")[1].charAt(0); // 'w' for white, 'b' for black
-        return currentTurn == 'b';
     }
 
     private String getSquareFromTouch(float x, float y) {
@@ -318,20 +311,16 @@ public class MediumActivity extends AppCompatActivity {
             soundPool = null;
         }
     }
-    // random moves from black. Logic found in chess_logic
-    private void makeRandomAIMove() {
+    // medium move difficulty
+    private void makeMediumAIMove() {
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             try {
-                PyObject legalMovesPy = chessLogic.callAttr("get_legal_moves", currentFEN);
-                List<String> legalMoves = new ArrayList<>();
-                for (PyObject move : legalMovesPy.asList()) {
-                    legalMoves.add(move.toString());
-                }
+                PyObject bestMovePy = chessLogic.callAttr("get_best_move", currentFEN);
+                String bestMove = bestMovePy.toString();
 
-                if (!legalMoves.isEmpty()) {
-                    String randomMove = legalMoves.get(new Random().nextInt(legalMoves.size()));
-                    Log.d("ChessApp", "AI Move: " + randomMove);
-                    makeMove(randomMove);
+                if (bestMove != null && !bestMove.isEmpty()) {
+                    Log.d("ChessApp", "AI Move (Heuristic): " + bestMove);
+                    makeMove(bestMove);
                 }
             } catch (Exception e) {
                 Toast.makeText(this, "AI move error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
@@ -349,7 +338,7 @@ public class MediumActivity extends AppCompatActivity {
                 .setNegativeButton("Black", (dialog, which) -> {
                     userIsWhite = false;
                     startGame();
-                    new Handler(Looper.getMainLooper()).postDelayed(this::makeRandomAIMove, 2000);
+                    new Handler(Looper.getMainLooper()).postDelayed(this::makeMediumAIMove, 2000);
                 })
                 .setCancelable(false)
                 .show();
@@ -367,7 +356,7 @@ public class MediumActivity extends AppCompatActivity {
         });
     }
     private boolean isBotTurn() {
-        char currentTurn = currentFEN.split(" ")[1].charAt(0); // 'w' for white, 'b' for black
+        char currentTurn = currentFEN.split(" ")[1].charAt(0);
         return (userIsWhite && currentTurn == 'b') || (!userIsWhite && currentTurn == 'w');
     }
 

@@ -79,3 +79,40 @@ def get_random_move(fen):
 
     random_move = random.choice(legal_moves)
     return random_move.uci()
+# medium difficulty
+piece_values = {
+    chess.PAWN: 1,
+    chess.KNIGHT: 3,
+    chess.BISHOP: 3,
+    chess.ROOK: 5,
+    chess.QUEEN: 9,
+    chess.KING: 0
+}
+
+def evaluate_board(board):
+    value = 0
+    for square in chess.SQUARES:
+        piece = board.piece_at(square)
+        if piece:
+            val = piece_values.get(piece.piece_type, 0)
+            value += val if piece.color == chess.WHITE else -val
+    return value
+
+def get_best_move(fen):
+    board = chess.Board(fen)
+    best_move = None
+    best_eval = float('-inf') if board.turn == chess.WHITE else float('inf')
+
+    for move in board.legal_moves:
+        board.push(move)
+        eval_score = evaluate_board(board)
+        board.pop()
+
+        if board.turn == chess.WHITE and eval_score > best_eval:
+            best_eval = eval_score
+            best_move = move
+        elif board.turn == chess.BLACK and eval_score < best_eval:
+            best_eval = eval_score
+            best_move = move
+
+    return best_move.uci() if best_move else None
