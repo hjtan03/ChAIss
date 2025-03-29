@@ -1,5 +1,6 @@
 import chess
 import chess.svg
+import random
 
 def create_board():
     board = chess.Board()
@@ -80,10 +81,23 @@ def get_random_move(fen):
     random_move = random.choice(legal_moves)
     return random_move.uci()
 # medium difficulty
+OPENING_BOOK = {
+    "startpos_w": [
+        ["e2e4", "g1f3", "d2d4"],
+        ["d2d4", "c2c4", "g1f3"],  # qeen's gambit
+        ["c2c4", "g1f3", "d2d4"]   # english opening
+    ],
+    "startpos_b": [
+        ["e7e5", "g8f6", "d7d6"],
+        ["c7c5", "d7d6", "g8f6"],  # sicilian
+        ["e7e6", "d7d5", "g8f6"]   # french defense
+    ]
+}
+
 piece_values = {
     chess.PAWN: 1,
     chess.KNIGHT: 3,
-    chess.BISHOP: 3,
+    chess.BISHOP: 3.2,
     chess.ROOK: 5,
     chess.QUEEN: 9,
     chess.KING: 0
@@ -95,19 +109,35 @@ def evaluate_board(board):
         piece = board.piece_at(square)
         if piece:
             val = piece_values.get(piece.piece_type, 0)
-            value += val if piece.color == chess.WHITE else -val
+            if piece.color == chess.WHITE:
+                value += val
+            else:
+                value -= val
+    center_squares = [chess.D4, chess.D5, chess.E4, chess.E5]
+    for square in center_squares:
+        piece = board.piece_at(square)
+        if piece:
+            value += 0.5 if piece.color == chess.WHITE else -0.5
     return value
 
 def get_best_move(fen):
     board = chess.Board(fen)
+    move_count = board.fullmove_number
+    if move_count <= 2:
+        if board.turn == chess.WHITE:
+            opening_list = OPENING_BOOK["startpos_w"]
+        else:
+            opening_list = OPENING_BOOK["startpos_b"]
+        chosen_opening = random.choice(opening_list)
+        moves_so_far = board.ply() // 2
+        if moves_so_far < len(chosen_opening):
+            return chosen_opening[moves_so_far]
     best_move = None
     best_eval = float('-inf') if board.turn == chess.WHITE else float('inf')
-
     for move in board.legal_moves:
         board.push(move)
         eval_score = evaluate_board(board)
         board.pop()
-
         if board.turn == chess.WHITE and eval_score > best_eval:
             best_eval = eval_score
             best_move = move
@@ -115,4 +145,10 @@ def get_best_move(fen):
             best_eval = eval_score
             best_move = move
 
-    return best_move.uci() if best_move else None
+    if best_move is None:
+        return get_random_move(fen)
+    return best_move.uci()
+def get_random_move(fen):
+    board = chess.Board(fen)
+    legal_moves = list(board.legal_moves)
+    return random.choice(legal_moves).uci() if legal_moves else None
