@@ -12,6 +12,8 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
+import android.widget.EditText;
+
 
 import com.caverock.androidsvg.SVG;
 import com.caverock.androidsvg.PreserveAspectRatio;
@@ -35,6 +37,12 @@ public class AnalysisActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_analysis);
+
+        Button addPieceButton = findViewById(R.id.add_piece_button);
+        addPieceButton.setOnClickListener(v -> showPieceSelectionDialog());
+
+
+
 
         Button lockButton = findViewById(R.id.lock_button);
         lockButton.setOnClickListener(v -> {
@@ -80,6 +88,72 @@ public class AnalysisActivity extends AppCompatActivity {
 
     }
 
+    private void showPieceSelectionDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Select a Piece to Place");
+
+        String[] pieces = {"Queen", "Rook", "Bishop", "Knight", "Pawn"};
+        builder.setItems(pieces, (dialog, which) -> {
+            String selectedPiece = "";
+            switch (which) {
+                case 0: selectedPiece = "Q"; break;
+                case 1: selectedPiece = "R"; break;
+                case 2: selectedPiece = "B"; break;
+                case 3: selectedPiece = "N"; break;
+                case 4: selectedPiece = "P"; break;
+            }
+            showSquareSelectionDialog(selectedPiece);
+        });
+
+        builder.setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss());
+        builder.show();
+    }
+
+    private void showSquareSelectionDialog(String piece) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Enter Square (e.g., e4)");
+
+        final EditText input = new EditText(this);
+        input.setHint("e.g., e4");
+        builder.setView(input);
+
+        builder.setPositiveButton("OK", (dialog, which) -> {
+            String square = input.getText().toString().trim();
+            if (square.matches("^[a-h][1-8]$")) {
+                showColorSelectionDialog(piece, square);
+            } else {
+                Toast.makeText(this, "Invalid square", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        builder.setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss());
+        builder.show();
+    }
+
+    private void showColorSelectionDialog(String piece, String square) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Select Piece Color");
+
+        String[] colors = {"White", "Black"};
+        builder.setItems(colors, (dialog, which) -> {
+            String color = (which == 0) ? piece.toUpperCase() : piece.toLowerCase(); // White = uppercase, Black = lowercase
+            addPieceToBoard(square, color);
+        });
+
+        builder.setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss());
+        builder.show();
+    }
+
+    private void addPieceToBoard(String square, String piece) {
+        try {
+            PyObject result = chessLogic1.callAttr("add_piece", currentFEN, square, piece);
+            currentFEN = result.toString();
+            updateBoard();
+            Toast.makeText(this, "Added " + piece + " to " + square, Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Error adding piece: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
 
     private void showInstructionsDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);

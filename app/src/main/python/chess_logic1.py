@@ -10,6 +10,41 @@ def evaluate_position(fen):
     score = sum(piece_value(piece) for piece in board.piece_map().values())
     return score
 
+
+def add_piece(fen, square, piece):
+    board = chess.Board(fen)
+
+    piece_map = {
+        "Q": chess.QUEEN, "q": chess.QUEEN,
+        "R": chess.ROOK, "r": chess.ROOK,
+        "B": chess.BISHOP, "b": chess.BISHOP,
+        "N": chess.KNIGHT, "n": chess.KNIGHT,
+        "P": chess.PAWN, "p": chess.PAWN
+    }
+
+    if piece not in piece_map:
+        print(f"Invalid piece: {piece}")
+        return fen
+
+    color = chess.WHITE if piece.isupper() else chess.BLACK
+    print(f"Adding piece {piece} ({'White' if color == chess.WHITE else 'Black'}) at {square}")
+
+    try:
+        square_idx = chess.parse_square(square)
+        print(f"Parsed square: {square_idx}")
+    except ValueError:
+        print(f"Invalid square: {square}")
+        return fen
+
+    if board.piece_at(square_idx) is not None:
+        print(f"Square {square} is already occupied!")
+        return fen
+
+    board.set_piece_at(square_idx, chess.Piece(piece_map[piece], color))
+    print(f"Board state after adding piece: {board.fen()}")
+
+    return board.fen()
+
 def piece_value(piece):
     values = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5, chess.QUEEN: 9}
     return values.get(piece.piece_type, 0) * (1 if piece.color == chess.WHITE else -1)
