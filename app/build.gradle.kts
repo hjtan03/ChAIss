@@ -58,6 +58,7 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
+    implementation("com.squareup.okhttp3:okhttp:4.9.3")
     implementation("com.caverock:androidsvg:1.4")
 
     androidTestImplementation("androidx.test:runner:1.4.0")

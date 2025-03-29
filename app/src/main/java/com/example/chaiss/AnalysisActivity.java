@@ -13,7 +13,23 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import android.widget.EditText;
+import okhttp3.Call;
+import okhttp3.Callback;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.MalformedURLException;
+import java.net.URL;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
+import java.io.IOException;
+import java.net.URL;
 
 import com.caverock.androidsvg.SVG;
 import com.caverock.androidsvg.PreserveAspectRatio;
@@ -247,8 +263,64 @@ public class AnalysisActivity extends AppCompatActivity {
             developmentText.setText("Piece Development Score: " + developmentEval);
             kingSafetyText.setText("King Safety Score: " + kingSafetyEval);
 
+            getBestMoveFromAPI(currentFEN);
+
         } catch (Exception e) {
             Toast.makeText(this, "Analysis error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
+    }
+    private void getBestMoveFromAPI(String fen) {
+        new Thread(() -> {
+            try {
+                String urlString = "https://lichess.org/api/cloud-eval?fen=" + fen.replace(" ", "%20");
+                URL url = new URL(urlString);
+                HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("GET");
+
+                int responseCode = connection.getResponseCode();
+                if (responseCode != HttpURLConnection.HTTP_OK) {
+                    runOnUiThread(() ->
+                            Toast.makeText(this, "Error: Lichess API returned " + responseCode, Toast.LENGTH_LONG).show()
+                    );
+                    return;
+                }
+
+                BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream()));
+                StringBuilder response = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    response.append(line);
+                }
+                reader.close();
+
+                JSONObject jsonResponse = new JSONObject(response.toString());
+                if (!jsonResponse.has("pvs")) {
+                    runOnUiThread(() ->
+                            Toast.makeText(this, "No best move data available", Toast.LENGTH_LONG).show()
+                    );
+                    return;
+                }
+
+                JSONArray pvs = jsonResponse.getJSONArray("pvs");
+                if (pvs.length() > 0) {
+                    JSONObject bestMoveObj = pvs.getJSONObject(0);
+                    String bestMove = bestMoveObj.getString("moves").split(" ")[0];
+
+                    runOnUiThread(() -> {
+                        Toast.makeText(this, "Best move: " + bestMove, Toast.LENGTH_LONG).show();
+                        analysisText.append("\nBest Move: " + bestMove);
+                    });
+                } else {
+                    runOnUiThread(() ->
+                            Toast.makeText(this, "No valid moves found", Toast.LENGTH_LONG).show()
+                    );
+                }
+            } catch (Exception e) {
+                runOnUiThread(() ->
+                        Toast.makeText(this, "API Error: " + e.getMessage(), Toast.LENGTH_LONG).show()
+                );
+                e.printStackTrace();
+            }
+        }).start();
     }
 }
