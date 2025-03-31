@@ -6,10 +6,12 @@ import com.chaquo.python.Python;
 public class ChessEngine {
     private Python python;
     private PyObject chessLogic;
+    private PyObject chessLogic1;
 
     public ChessEngine() {
         python = Python.getInstance();
         chessLogic = python.getModule("chess_logic");
+        chessLogic1 = python.getModule("chess_logic1");
     }
 
     public String createBoard() {
@@ -43,4 +45,19 @@ public class ChessEngine {
         return chessLogic.callAttr("set_piece", fen, piece, square).toString();
     }
 
+    public String renderBoardWithTheme(String fen, String selectedSquare, String[] highlights, String theme) {
+        PyObject pySelected = (selectedSquare != null) ? PyObject.fromJava(selectedSquare) : PyObject.fromJava(null);
+        PyObject pyMoves;
+        if (highlights != null) {
+            pyMoves = Python.getInstance().getBuiltins().callAttr("list", (Object) highlights);
+        } else {
+            pyMoves = PyObject.fromJava(null);
+        }
+
+        return chessLogic.callAttr("render_board", fen, pySelected, pyMoves, theme).toString();
+    }
+
+    public String renderAnalysisBoardWithTheme(String fen, String theme) {
+        return chessLogic1.callAttr("render_chess_board", fen, theme).toString();
+    }
 }

@@ -13,6 +13,7 @@ import android.widget.ImageView;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import android.content.SharedPreferences;
 
 import com.caverock.androidsvg.PreserveAspectRatio;
 import com.caverock.androidsvg.SVG;
@@ -253,14 +254,20 @@ public class PlayActivity extends AppCompatActivity {
     private void updateBoard() {
         new Thread(() -> {
             try {
-                PyObject svgData;
+                SharedPreferences prefs = getSharedPreferences("AppSettings", MODE_PRIVATE);
+                String currentTheme = prefs.getString("boardTheme", "classic");
+                String[] legalMovesArray = null;
                 if (selectedSquare != null && legalMoves != null) {
-                    String[] legalMovesArray = legalMoves.toArray(new String[0]);
-                    svgData = chessLogic.callAttr("render_board", currentFEN, selectedSquare, (Object) legalMovesArray);
-                } else {
-                    svgData = chessLogic.callAttr("render_board", currentFEN);
+                    legalMovesArray = legalMoves.toArray(new String[0]);
                 }
-                String boardSvg = svgData.toString();
+                ChessEngine engine = new ChessEngine();
+                String boardSvg;
+                if (selectedSquare != null && legalMovesArray != null) {
+                    boardSvg = engine.renderBoardWithTheme(currentFEN, selectedSquare, legalMovesArray, currentTheme);
+                } else {
+                    boardSvg = engine.renderBoardWithTheme(currentFEN, null, null, currentTheme);
+                }
+                final String finalBoardSvg = boardSvg;
                 runOnUiThread(() -> {
                     try {
                         SVG svg = SVG.getFromString(boardSvg);
