@@ -1,6 +1,7 @@
 package com.example.chaiss;
 
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.widget.ImageButton;
 import android.graphics.drawable.PictureDrawable;
 import android.os.Bundle;
@@ -57,9 +58,6 @@ public class AnalysisActivity extends AppCompatActivity {
         Button addPieceButton = findViewById(R.id.add_piece_button);
         addPieceButton.setOnClickListener(v -> showPieceSelectionDialog());
 
-
-
-
         Button lockButton = findViewById(R.id.lock_button);
         lockButton.setOnClickListener(v -> {
             isLocked = !isLocked;
@@ -100,15 +98,21 @@ public class AnalysisActivity extends AppCompatActivity {
         resetButton.setOnClickListener(v -> {
             currentFEN = chessLogic1.callAttr("create_board").toString();
             updateBoard();
-            Toast.makeText(this, "Board Reset", Toast.LENGTH_SHORT).show();});
+            Toast.makeText(this, "Board Reset", Toast.LENGTH_SHORT).show();
+        });
 
+        // ✅ Settings Button Functionality
+        ImageButton settingsButton = findViewById(R.id.imageButton2);
+        settingsButton.setOnClickListener(v -> {
+            Intent intent = new Intent(AnalysisActivity.this, SettingsActivity.class);
+            startActivity(intent);
+        });
     }
 
     private void showPieceSelectionDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle("Select a Piece to Place");
 
-        // Add King to the list of selectable pieces
         String[] pieces = {"Queen", "Rook", "Bishop", "Knight", "Pawn", "King"};
         builder.setItems(pieces, (dialog, which) -> {
             String selectedPiece = "";
@@ -126,7 +130,6 @@ public class AnalysisActivity extends AppCompatActivity {
         builder.setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss());
         builder.show();
     }
-
 
     private void showSquareSelectionDialog(String piece) {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
@@ -155,7 +158,7 @@ public class AnalysisActivity extends AppCompatActivity {
 
         String[] colors = {"White", "Black"};
         builder.setItems(colors, (dialog, which) -> {
-            String color = (which == 0) ? piece.toUpperCase() : piece.toLowerCase(); // White = uppercase, Black = lowercase
+            String color = (which == 0) ? piece.toUpperCase() : piece.toLowerCase();
             addPieceToBoard(square, color);
         });
 
@@ -176,7 +179,6 @@ public class AnalysisActivity extends AppCompatActivity {
                 Toast.makeText(this, "Cannot add another " + (piece.equals("K") ? "White" : "Black") + " King!", Toast.LENGTH_SHORT).show();
             }
         } catch (Exception e) {
-
             Toast.makeText(this, "Error adding piece: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
