@@ -9,7 +9,7 @@ import android.widget.ImageButton;
 
 public class SelectDifficultyActivity extends AppCompatActivity {
     private Button btnEasy, btnMedium, btnHard;
-    private ImageButton btnBack;
+    private ImageButton btnBack, btnSettings;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -20,12 +20,18 @@ public class SelectDifficultyActivity extends AppCompatActivity {
         btnMedium = findViewById(R.id.btn_medium);
         btnHard = findViewById(R.id.btn_hard);
         btnBack = findViewById(R.id.imageButtonBack);
+        btnSettings = findViewById(R.id.imageButton); // settings button
 
         btnEasy.setOnClickListener(view -> openActivity(PlayActivity.class));
         btnMedium.setOnClickListener(view -> openActivity(MediumActivity.class));
         btnHard.setOnClickListener(view -> openActivity(HardActivity.class));
 
         btnBack.setOnClickListener(view -> finish());
+
+        btnSettings.setOnClickListener(view -> {
+            Intent intent = new Intent(SelectDifficultyActivity.this, SettingsActivity.class);
+            startActivity(intent);
+        });
     }
 
     private void openActivity(Class<?> activityClass) {

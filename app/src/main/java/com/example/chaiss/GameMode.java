@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageButton;
+
 import androidx.appcompat.app.AppCompatActivity;
 
 public class GameMode extends AppCompatActivity {
@@ -51,6 +52,13 @@ public class GameMode extends AppCompatActivity {
         ImageButton backArrow = findViewById(R.id.imageButtonBack);
         backArrow.setOnClickListener(v -> {
             getOnBackPressedDispatcher().onBackPressed();
+        });
+
+        // Settings Button
+        ImageButton settingsButton = findViewById(R.id.imageButton);
+        settingsButton.setOnClickListener(v -> {
+            Intent intent = new Intent(GameMode.this, SettingsActivity.class);
+            startActivity(intent);
         });
     }
 }
