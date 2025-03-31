@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageButton;
+
 import androidx.appcompat.app.AppCompatActivity;
 
 public class SettingsActivity extends AppCompatActivity {
@@ -21,10 +22,8 @@ public class SettingsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings);
 
-
         preferences = getSharedPreferences("AppSettings", Context.MODE_PRIVATE);
         isSoundOn = preferences.getBoolean("soundEnabled", true); // Default to true
-
 
         soundButton = findViewById(R.id.button3);
         customizeBoardButton = findViewById(R.id.button4);
@@ -41,11 +40,11 @@ public class SettingsActivity extends AppCompatActivity {
                 editor.putBoolean("soundEnabled", isSoundOn);
                 editor.apply();
 
-
                 updateSoundButtonText();
             }
         });
 
+        // Navigate to customize board
         customizeBoardButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -54,7 +53,7 @@ public class SettingsActivity extends AppCompatActivity {
             }
         });
 
-        // Back button functionality
+        // Back button to main menu
         ImageButton backButton = findViewById(R.id.imageButton3);
         backButton.setOnClickListener(new View.OnClickListener() {
             @Override
