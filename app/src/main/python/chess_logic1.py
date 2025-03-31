@@ -19,7 +19,8 @@ def add_piece(fen, square, piece):
         "R": chess.ROOK, "r": chess.ROOK,
         "B": chess.BISHOP, "b": chess.BISHOP,
         "N": chess.KNIGHT, "n": chess.KNIGHT,
-        "P": chess.PAWN, "p": chess.PAWN
+        "P": chess.PAWN, "p": chess.PAWN,
+        "K": chess.KING, "k": chess.KING
     }
 
     if piece not in piece_map:
@@ -39,6 +40,12 @@ def add_piece(fen, square, piece):
     if board.piece_at(square_idx) is not None:
         print(f"Square {square} is already occupied!")
         return fen
+
+    if piece.upper() == 'K':
+        kings = [s for s, p in board.piece_map().items() if p.piece_type == chess.KING and p.color == color]
+        if kings:
+            print(f"Cannot add another {'White' if color == chess.WHITE else 'Black'} King!")
+            return fen
 
     board.set_piece_at(square_idx, chess.Piece(piece_map[piece], color))
     print(f"Board state after adding piece: {board.fen()}")

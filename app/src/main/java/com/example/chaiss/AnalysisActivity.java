@@ -108,7 +108,8 @@ public class AnalysisActivity extends AppCompatActivity {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle("Select a Piece to Place");
 
-        String[] pieces = {"Queen", "Rook", "Bishop", "Knight", "Pawn"};
+        // Add King to the list of selectable pieces
+        String[] pieces = {"Queen", "Rook", "Bishop", "Knight", "Pawn", "King"};
         builder.setItems(pieces, (dialog, which) -> {
             String selectedPiece = "";
             switch (which) {
@@ -117,6 +118,7 @@ public class AnalysisActivity extends AppCompatActivity {
                 case 2: selectedPiece = "B"; break;
                 case 3: selectedPiece = "N"; break;
                 case 4: selectedPiece = "P"; break;
+                case 5: selectedPiece = "K"; break;
             }
             showSquareSelectionDialog(selectedPiece);
         });
@@ -124,6 +126,7 @@ public class AnalysisActivity extends AppCompatActivity {
         builder.setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss());
         builder.show();
     }
+
 
     private void showSquareSelectionDialog(String piece) {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
@@ -163,10 +166,17 @@ public class AnalysisActivity extends AppCompatActivity {
     private void addPieceToBoard(String square, String piece) {
         try {
             PyObject result = chessLogic1.callAttr("add_piece", currentFEN, square, piece);
-            currentFEN = result.toString();
-            updateBoard();
-            Toast.makeText(this, "Added " + piece + " to " + square, Toast.LENGTH_SHORT).show();
+            String newFEN = result.toString();
+
+            if (!newFEN.equals(currentFEN)) {
+                currentFEN = newFEN;
+                updateBoard();
+                Toast.makeText(this, "Added " + piece + " to " + square, Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, "Cannot add another " + (piece.equals("K") ? "White" : "Black") + " King!", Toast.LENGTH_SHORT).show();
+            }
         } catch (Exception e) {
+
             Toast.makeText(this, "Error adding piece: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
