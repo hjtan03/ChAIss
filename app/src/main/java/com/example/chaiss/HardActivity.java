@@ -1,5 +1,7 @@
 package com.example.chaiss;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
 import android.content.Intent;
 import android.graphics.drawable.PictureDrawable;
 import android.media.AudioAttributes;
@@ -13,7 +15,10 @@ import android.widget.ImageView;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import com.caverock.androidsvg.PreserveAspectRatio;
 import com.caverock.androidsvg.SVG;
 import com.caverock.androidsvg.SVGParseException;
@@ -24,11 +29,11 @@ import android.os.Handler;
 import android.os.Looper;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
+import java.net.URLEncoder;
 
 public class HardActivity extends AppCompatActivity {
     private boolean userIsWhite;
-
+    private int retries = 5;
     private Python py;
     private PyObject chessLogic;
     private String currentFEN;
@@ -221,7 +226,8 @@ public class HardActivity extends AppCompatActivity {
             updateBoard();
 
             if (isBotTurn()) {
-                new Handler(Looper.getMainLooper()).postDelayed(this::makeRandomAIMove, 2000);
+                // Fetch the best move from Lichess API
+                new Handler(Looper.getMainLooper()).postDelayed(this::makeBestAIMove, 2000);
             }
         } catch (Exception e) {
             Toast.makeText(this, "Invalid move: " + e.getMessage(), Toast.LENGTH_SHORT).show();
@@ -308,25 +314,57 @@ public class HardActivity extends AppCompatActivity {
             soundPool = null;
         }
     }
-    // random moves from black. Logic found in chess_logic
-    private void makeRandomAIMove() {
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+    // use lichess API for best move; similar to analysis
+    private void makeBestAIMove() {
+        new Thread(() -> {
             try {
-                PyObject legalMovesPy = chessLogic.callAttr("get_legal_moves", currentFEN);
-                List<String> legalMoves = new ArrayList<>();
-                for (PyObject move : legalMovesPy.asList()) {
-                    legalMoves.add(move.toString());
+                if (retries <= 0) {
+                    runOnUiThread(() -> Toast.makeText(HardActivity.this, "Bot failed to make a valid move after 3 tries.", Toast.LENGTH_LONG).show());
+                    return;
                 }
-
-                if (!legalMoves.isEmpty()) {
-                    String randomMove = legalMoves.get(new Random().nextInt(legalMoves.size()));
-                    Log.d("ChessApp", "AI Move: " + randomMove);
-                    makeMove(randomMove);
+                String encodedFEN = URLEncoder.encode(currentFEN, "UTF-8");
+                String urlStr = "https://lichess.org/api/cloud-eval?fen=" + encodedFEN;
+                URL url = new URL(urlStr);
+                HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("GET");
+                int responseCode = connection.getResponseCode();
+                if (responseCode != HttpURLConnection.HTTP_OK) {
+                    retries--;
+                    runOnUiThread(() -> Toast.makeText(HardActivity.this, "Error: Lichess API returned " + responseCode, Toast.LENGTH_LONG).show());
+                    makeBestAIMove();
+                    return;
+                }
+                BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream()));
+                StringBuilder response = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    response.append(line);
+                }
+                reader.close();
+                JSONObject jsonResponse = new JSONObject(response.toString());
+                if (!jsonResponse.has("pvs")) {
+                    retries--; // Decrease retry count if no best move data is available
+                    runOnUiThread(() -> Toast.makeText(HardActivity.this, "No best move data available", Toast.LENGTH_LONG).show());
+                    makeBestAIMove(); // Retry
+                    return;
+                }
+                JSONArray pvs = jsonResponse.getJSONArray("pvs");
+                if (pvs.length() > 0) {
+                    JSONObject bestMoveObj = pvs.getJSONObject(0);
+                    String bestMove = bestMoveObj.getString("moves").split(" ")[0];
+                    runOnUiThread(() -> makeMove(bestMove));
+                } else {
+                    retries--;
+                    runOnUiThread(() -> Toast.makeText(HardActivity.this, "No valid moves found", Toast.LENGTH_LONG).show());
+                    makeBestAIMove();
                 }
             } catch (Exception e) {
-                Toast.makeText(this, "AI move error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                retries--;
+                runOnUiThread(() -> Toast.makeText(HardActivity.this, "API Error: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                e.printStackTrace();
+                makeBestAIMove();
             }
-        }, 2000);
+        }).start();
     }
     private void showColorSelectionDialog() {
         new AlertDialog.Builder(this)
@@ -339,7 +377,7 @@ public class HardActivity extends AppCompatActivity {
                 .setNegativeButton("Black", (dialog, which) -> {
                     userIsWhite = false;
                     startGame();
-                    new Handler(Looper.getMainLooper()).postDelayed(this::makeRandomAIMove, 2000);
+                    new Handler(Looper.getMainLooper()).postDelayed(this::makeBestAIMove, 2000);
                 })
                 .setCancelable(false)
                 .show();
