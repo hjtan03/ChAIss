@@ -252,23 +252,35 @@ public class AnalysisActivity extends AppCompatActivity {
     }
 
     private void analyzePosition() {
-        try {
-            String eval = chessLogic1.callAttr("evaluate_position", currentFEN).toString();
-            String pawnEval = chessLogic1.callAttr("evaluate_pawn_structure", currentFEN).toString();
-            String developmentEval = chessLogic1.callAttr("evaluate_piece_development", currentFEN).toString();
-            String kingSafetyEval = chessLogic1.callAttr("evaluate_king_safety", currentFEN).toString();
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Select Turn");
+        builder.setItems(new String[]{"White to Move", "Black to Move"}, (dialog, which) -> {
+            String[] fenParts = currentFEN.split(" ");
+            if (fenParts.length > 1) {
+                fenParts[1] = (which == 0) ? "w" : "b";
+                currentFEN = String.join(" ", fenParts);
+            }
 
-            analysisText.setText("Evaluation: " + eval);
-            pawnText.setText("Pawn Structure Score: " + pawnEval);
-            developmentText.setText("Piece Development Score: " + developmentEval);
-            kingSafetyText.setText("King Safety Score: " + kingSafetyEval);
+            try {
+                String eval = chessLogic1.callAttr("evaluate_position", currentFEN).toString();
+                String pawnEval = chessLogic1.callAttr("evaluate_pawn_structure", currentFEN).toString();
+                String developmentEval = chessLogic1.callAttr("evaluate_piece_development", currentFEN).toString();
+                String kingSafetyEval = chessLogic1.callAttr("evaluate_king_safety", currentFEN).toString();
 
-            getBestMoveFromAPI(currentFEN);
+                analysisText.setText("Evaluation: " + eval);
+                pawnText.setText("Pawn Structure Score: " + pawnEval);
+                developmentText.setText("Piece Development Score: " + developmentEval);
+                kingSafetyText.setText("King Safety Score: " + kingSafetyEval);
 
-        } catch (Exception e) {
-            Toast.makeText(this, "Analysis error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-        }
+                getBestMoveFromAPI(currentFEN);
+
+            } catch (Exception e) {
+                Toast.makeText(this, "Analysis error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
+        builder.show();
     }
+
     private void getBestMoveFromAPI(String fen) {
         new Thread(() -> {
             try {
