@@ -1,21 +1,23 @@
 package com.example.chaiss;
 
 import android.app.AlertDialog;
-import android.widget.ImageButton;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.drawable.PictureDrawable;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.content.SharedPreferences;
+
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.caverock.androidsvg.SVG;
 import com.caverock.androidsvg.PreserveAspectRatio;
+import com.caverock.androidsvg.SVG;
 import com.caverock.androidsvg.SVGParseException;
 import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
@@ -77,10 +79,16 @@ public class AnalysisActivity extends AppCompatActivity {
         resetButton.setOnClickListener(v -> {
             currentFEN = chessLogic1.callAttr("create_board").toString();
             updateBoard();
-            Toast.makeText(this, "Board Reset", Toast.LENGTH_SHORT).show();});
+            Toast.makeText(this, "Board Reset", Toast.LENGTH_SHORT).show();
+        });
 
+        // ✅ Settings button functionality
+        ImageButton settingsButton = findViewById(R.id.imageButton2);
+        settingsButton.setOnClickListener(v -> {
+            Intent intent = new Intent(AnalysisActivity.this, SettingsActivity.class);
+            startActivity(intent);
+        });
     }
-
 
     private void showInstructionsDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
@@ -142,7 +150,8 @@ public class AnalysisActivity extends AppCompatActivity {
             try {
                 SharedPreferences prefs = getSharedPreferences("AppSettings", MODE_PRIVATE);
                 String currentTheme = prefs.getString("boardTheme", "classic");
-                ChessEngine engine = new ChessEngine();                String boardSvg = engine.renderAnalysisBoardWithTheme(currentFEN, currentTheme);
+                ChessEngine engine = new ChessEngine();
+                String boardSvg = engine.renderAnalysisBoardWithTheme(currentFEN, currentTheme);
                 runOnUiThread(() -> {
                     try {
                         SVG svg = SVG.getFromString(boardSvg);
