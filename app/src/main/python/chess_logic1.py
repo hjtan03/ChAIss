@@ -83,9 +83,20 @@ def move_piece_anywhere(fen, from_square, to_square):
 
     return board.fen()
 
-def render_chess_board(fen):
+def render_chess_board(fen, theme='classic'):
     board = chess.Board(fen)
     squares = {}
+
+    if theme == 'blue':
+        light_color = '#DBEAF9'
+        dark_color = '#70A3D9'
+    elif theme == 'green':
+        light_color = '#E0F0D9'
+        dark_color = '#4C8B5F'
+    else:
+        # Default "classic"
+        light_color = '#F3D9B2'
+        dark_color = '#B78959'
 
     # Define starting positions for back-rank pieces (except pawns)
     back_rank_squares = {
@@ -98,10 +109,19 @@ def render_chess_board(fen):
         if square in back_rank_squares[piece.color]:
             squares[square] = "X"
 
-    return chess.svg.board(board, size=400, squares=squares)
+    svg_data = chess.svg.board(
+        board,
+        size=400,
+        squares=squares,
+        colors = {
+            'square light': light_color,
+            'square dark': dark_color
+        }
+    )
+    return svg_data
 
 
-def check_game_result(fen):
+def check_game_result(fen, theme='classic'):
     board = chess.Board(fen)
     if board.is_checkmate():
         return "Black wins!" if board.turn == chess.WHITE else "White wins!"
