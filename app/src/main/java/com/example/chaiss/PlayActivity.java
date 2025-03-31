@@ -39,14 +39,19 @@ public class PlayActivity extends AppCompatActivity {
 
     private View overlayContainer;
     private View overlayMenu;
-    // SoundPool
+
     private SoundPool soundPool;
     private int moveSoundId;
+    private boolean isSoundEnabled; // ✅ Add this
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_play);
+
+        // ✅ Load sound setting
+        SharedPreferences prefs = getSharedPreferences("AppSettings", MODE_PRIVATE);
+        isSoundEnabled = prefs.getBoolean("soundEnabled", true);
 
         if (!Python.isStarted()) {
             Python.start(new AndroidPlatform(this));
@@ -113,6 +118,7 @@ public class PlayActivity extends AppCompatActivity {
             startActivity(intent);
             finish();
         });
+
         showColorSelectionDialog();
     }
 
@@ -211,7 +217,10 @@ public class PlayActivity extends AppCompatActivity {
             PyObject result = chessLogic.callAttr("make_move", currentFEN, move);
             currentFEN = result.toString();
 
-            soundPool.play(moveSoundId, 1, 1, 0, 0, 1);
+            // ✅ Play sound only if enabled
+            if (isSoundEnabled && moveSoundId != 0) {
+                soundPool.play(moveSoundId, 1, 1, 0, 0, 1);
+            }
 
             PyObject gameResult = chessLogic.callAttr("check_game_result", currentFEN);
             if (!gameResult.toString().equals("Game still in progress")) {
@@ -317,7 +326,7 @@ public class PlayActivity extends AppCompatActivity {
             soundPool = null;
         }
     }
-    // random moves from black. Logic found in chess_logic
+
     private void makeRandomAIMove() {
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             try {
@@ -337,6 +346,7 @@ public class PlayActivity extends AppCompatActivity {
             }
         }, 2000);
     }
+
     private void showColorSelectionDialog() {
         new AlertDialog.Builder(this)
                 .setTitle("Choose Your Color")
@@ -353,6 +363,7 @@ public class PlayActivity extends AppCompatActivity {
                 .setCancelable(false)
                 .show();
     }
+
     private void startGame() {
         currentFEN = chessLogic.callAttr("create_board").toString();
         updateBoard();
@@ -365,9 +376,9 @@ public class PlayActivity extends AppCompatActivity {
             return false;
         });
     }
+
     private boolean isBotTurn() {
         char currentTurn = currentFEN.split(" ")[1].charAt(0);
         return (userIsWhite && currentTurn == 'b') || (!userIsWhite && currentTurn == 'w');
     }
-
 }
