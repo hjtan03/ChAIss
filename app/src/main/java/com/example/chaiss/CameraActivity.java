@@ -21,6 +21,7 @@ import com.google.common.util.concurrent.ListenableFuture;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import androidx.appcompat.app.AlertDialog;
 
 public class CameraActivity extends AppCompatActivity {
 
@@ -35,6 +36,17 @@ public class CameraActivity extends AppCompatActivity {
 
         previewView = findViewById(R.id.preview_view);
         ImageButton backButton = findViewById(R.id.button_back);
+
+        ImageButton infoButton = findViewById(R.id.button_info);
+        infoButton.setOnClickListener(v -> {
+            new AlertDialog.Builder(CameraActivity.this)
+                    .setTitle("Simulation Info")
+                    .setMessage("This is what would simulate a real-time camera feed for what we planned for AI-based move detection. This feature shows our capability to use the camera feature. Hold shift to be able to move around.")
+                    .setPositiveButton("OK", (dialog, which) -> dialog.dismiss())
+                    .show();
+        });
+
+
 
         backButton.setOnClickListener(v -> finish());
 
