@@ -2,13 +2,13 @@ package com.example.chaiss;
 
 import android.app.AlertDialog;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.graphics.drawable.PictureDrawable;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -22,6 +22,14 @@ import com.caverock.androidsvg.SVGParseException;
 import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 public class AnalysisActivity extends AppCompatActivity {
 
@@ -38,6 +46,9 @@ public class AnalysisActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_analysis);
+
+        Button addPieceButton = findViewById(R.id.add_piece_button);
+        addPieceButton.setOnClickListener(v -> showPieceSelectionDialog());
 
         Button lockButton = findViewById(R.id.lock_button);
         lockButton.setOnClickListener(v -> {
@@ -88,6 +99,80 @@ public class AnalysisActivity extends AppCompatActivity {
             Intent intent = new Intent(AnalysisActivity.this, SettingsActivity.class);
             startActivity(intent);
         });
+    }
+
+    private void showPieceSelectionDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Select a Piece to Place");
+
+        String[] pieces = {"Queen", "Rook", "Bishop", "Knight", "Pawn", "King"};
+        builder.setItems(pieces, (dialog, which) -> {
+            String selectedPiece = "";
+            switch (which) {
+                case 0: selectedPiece = "Q"; break;
+                case 1: selectedPiece = "R"; break;
+                case 2: selectedPiece = "B"; break;
+                case 3: selectedPiece = "N"; break;
+                case 4: selectedPiece = "P"; break;
+                case 5: selectedPiece = "K"; break;
+            }
+            showSquareSelectionDialog(selectedPiece);
+        });
+
+        builder.setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss());
+        builder.show();
+    }
+
+    private void showSquareSelectionDialog(String piece) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Enter Square (e.g., e4)");
+
+        final EditText input = new EditText(this);
+        input.setHint("e.g., e4");
+        builder.setView(input);
+
+        builder.setPositiveButton("OK", (dialog, which) -> {
+            String square = input.getText().toString().trim();
+            if (square.matches("^[a-h][1-8]$")) {
+                showColorSelectionDialog(piece, square);
+            } else {
+                Toast.makeText(this, "Invalid square", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        builder.setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss());
+        builder.show();
+    }
+
+    private void showColorSelectionDialog(String piece, String square) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Select Piece Color");
+
+        String[] colors = {"White", "Black"};
+        builder.setItems(colors, (dialog, which) -> {
+            String color = (which == 0) ? piece.toUpperCase() : piece.toLowerCase();
+            addPieceToBoard(square, color);
+        });
+
+        builder.setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss());
+        builder.show();
+    }
+
+    private void addPieceToBoard(String square, String piece) {
+        try {
+            PyObject result = chessLogic1.callAttr("add_piece", currentFEN, square, piece);
+            String newFEN = result.toString();
+
+            if (!newFEN.equals(currentFEN)) {
+                currentFEN = newFEN;
+                updateBoard();
+                Toast.makeText(this, "Added " + piece + " to " + square, Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, "Cannot add another " + (piece.equals("K") ? "White" : "Black") + " King!", Toast.LENGTH_SHORT).show();
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "Error adding piece: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void showInstructionsDialog() {
@@ -148,10 +233,8 @@ public class AnalysisActivity extends AppCompatActivity {
     private void updateBoard() {
         new Thread(() -> {
             try {
-                SharedPreferences prefs = getSharedPreferences("AppSettings", MODE_PRIVATE);
-                String currentTheme = prefs.getString("boardTheme", "classic");
-                ChessEngine engine = new ChessEngine();
-                String boardSvg = engine.renderAnalysisBoardWithTheme(currentFEN, currentTheme);
+                PyObject svgData = chessLogic1.callAttr("render_chess_board", currentFEN);
+                String boardSvg = svgData.toString();
                 runOnUiThread(() -> {
                     try {
                         SVG svg = SVG.getFromString(boardSvg);
@@ -173,19 +256,87 @@ public class AnalysisActivity extends AppCompatActivity {
     }
 
     private void analyzePosition() {
-        try {
-            String eval = chessLogic1.callAttr("evaluate_position", currentFEN).toString();
-            String pawnEval = chessLogic1.callAttr("evaluate_pawn_structure", currentFEN).toString();
-            String developmentEval = chessLogic1.callAttr("evaluate_piece_development", currentFEN).toString();
-            String kingSafetyEval = chessLogic1.callAttr("evaluate_king_safety", currentFEN).toString();
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Select Turn");
+        builder.setItems(new String[]{"White to Move", "Black to Move"}, (dialog, which) -> {
+            String[] fenParts = currentFEN.split(" ");
+            if (fenParts.length > 1) {
+                fenParts[1] = (which == 0) ? "w" : "b";
+                currentFEN = String.join(" ", fenParts);
+            }
 
-            analysisText.setText("Evaluation: " + eval);
-            pawnText.setText("Pawn Structure Score: " + pawnEval);
-            developmentText.setText("Piece Development Score: " + developmentEval);
-            kingSafetyText.setText("King Safety Score: " + kingSafetyEval);
+            try {
+                String eval = chessLogic1.callAttr("evaluate_position", currentFEN).toString();
+                String pawnEval = chessLogic1.callAttr("evaluate_pawn_structure", currentFEN).toString();
+                String developmentEval = chessLogic1.callAttr("evaluate_piece_development", currentFEN).toString();
+                String kingSafetyEval = chessLogic1.callAttr("evaluate_king_safety", currentFEN).toString();
 
-        } catch (Exception e) {
-            Toast.makeText(this, "Analysis error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-        }
+                analysisText.setText("Evaluation: " + eval);
+                pawnText.setText("Pawn Structure Score: " + pawnEval);
+                developmentText.setText("Piece Development Score: " + developmentEval);
+                kingSafetyText.setText("King Safety Score: " + kingSafetyEval);
+
+                getBestMoveFromAPI(currentFEN);
+
+            } catch (Exception e) {
+                Toast.makeText(this, "Analysis error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
+        builder.show();
+    }
+
+    private void getBestMoveFromAPI(String fen) {
+        new Thread(() -> {
+            try {
+                String urlString = "https://lichess.org/api/cloud-eval?fen=" + fen.replace(" ", "%20");
+                URL url = new URL(urlString);
+                HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("GET");
+
+                int responseCode = connection.getResponseCode();
+                if (responseCode != HttpURLConnection.HTTP_OK) {
+                    runOnUiThread(() ->
+                            Toast.makeText(this, "Error: Lichess API returned " + responseCode, Toast.LENGTH_LONG).show()
+                    );
+                    return;
+                }
+
+                BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream()));
+                StringBuilder response = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    response.append(line);
+                }
+                reader.close();
+
+                JSONObject jsonResponse = new JSONObject(response.toString());
+                if (!jsonResponse.has("pvs")) {
+                    runOnUiThread(() ->
+                            Toast.makeText(this, "No best move data available", Toast.LENGTH_LONG).show()
+                    );
+                    return;
+                }
+
+                JSONArray pvs = jsonResponse.getJSONArray("pvs");
+                if (pvs.length() > 0) {
+                    JSONObject bestMoveObj = pvs.getJSONObject(0);
+                    String bestMove = bestMoveObj.getString("moves").split(" ")[0];
+
+                    runOnUiThread(() -> {
+                        Toast.makeText(this, "Best move: " + bestMove, Toast.LENGTH_LONG).show();
+                        analysisText.append("\nBest Move: " + bestMove);
+                    });
+                } else {
+                    runOnUiThread(() ->
+                            Toast.makeText(this, "No valid moves found", Toast.LENGTH_LONG).show()
+                    );
+                }
+            } catch (Exception e) {
+                runOnUiThread(() ->
+                        Toast.makeText(this, "API Error: " + e.getMessage(), Toast.LENGTH_LONG).show()
+                );
+                e.printStackTrace();
+            }
+        }).start();
     }
 }
