@@ -1,10 +1,8 @@
 package com.example.chaiss;
-
-import org.json.JSONArray;
-import org.json.JSONObject;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.drawable.PictureDrawable;
+import org.json.JSONObject;
 import android.media.AudioAttributes;
 import android.media.SoundPool;
 import android.os.Bundle;
@@ -30,7 +28,7 @@ import android.os.Handler;
 import android.os.Looper;
 import java.util.ArrayList;
 import java.util.List;
-import java.net.URLEncoder;
+import java.util.Random;
 
 public class HardActivity extends AppCompatActivity {
     private boolean userIsWhite;
@@ -227,7 +225,6 @@ public class HardActivity extends AppCompatActivity {
             updateBoard();
 
             if (isBotTurn()) {
-                // Fetch the best move from Lichess API
                 new Handler(Looper.getMainLooper()).postDelayed(this::makeBestAIMove, 2000);
             }
         } catch (Exception e) {
@@ -320,26 +317,35 @@ public class HardActivity extends AppCompatActivity {
             soundPool = null;
         }
     }
-    // use lichess API for best move; similar to analysis
+    // use lichess API for best move; similar to analysis https://chess-api.com/
     private void makeBestAIMove() {
         new Thread(() -> {
             try {
                 if (retries <= 0) {
-                    runOnUiThread(() -> Toast.makeText(HardActivity.this, "Bot failed to make a valid move after 3 tries.", Toast.LENGTH_LONG).show());
+                    runOnUiThread(() -> Toast.makeText(HardActivity.this, "Bot failed to make a valid move after multiple tries.", Toast.LENGTH_LONG).show());
                     return;
                 }
-                String encodedFEN = URLEncoder.encode(currentFEN, "UTF-8");
-                String urlStr = "https://lichess.org/api/cloud-eval?fen=" + encodedFEN;
-                URL url = new URL(urlStr);
+
+                JSONObject requestData = new JSONObject();
+                requestData.put("fen", currentFEN);
+                requestData.put("variants", 1);
+                requestData.put("depth", 12);
+                requestData.put("maxThinkingTime", 50);
+                URL url = new URL("https://chess-api.com/v1");
                 HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-                connection.setRequestMethod("GET");
+                connection.setRequestMethod("POST");
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json");
+                connection.getOutputStream().write(requestData.toString().getBytes("UTF-8"));
+
                 int responseCode = connection.getResponseCode();
                 if (responseCode != HttpURLConnection.HTTP_OK) {
                     retries--;
-                    runOnUiThread(() -> Toast.makeText(HardActivity.this, "Error: Lichess API returned " + responseCode, Toast.LENGTH_LONG).show());
-                    makeBestAIMove();
+                    runOnUiThread(() -> Toast.makeText(HardActivity.this, "Error: API returned " + responseCode, Toast.LENGTH_LONG).show());
+                    makeRandomMove();
                     return;
                 }
+
                 BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream()));
                 StringBuilder response = new StringBuilder();
                 String line;
@@ -347,30 +353,46 @@ public class HardActivity extends AppCompatActivity {
                     response.append(line);
                 }
                 reader.close();
+
                 JSONObject jsonResponse = new JSONObject(response.toString());
-                if (!jsonResponse.has("pvs")) {
-                    retries--; // Decrease retry count if no best move data is available
-                    runOnUiThread(() -> Toast.makeText(HardActivity.this, "No best move data available", Toast.LENGTH_LONG).show());
-                    makeBestAIMove(); // Retry
-                    return;
-                }
-                JSONArray pvs = jsonResponse.getJSONArray("pvs");
-                if (pvs.length() > 0) {
-                    JSONObject bestMoveObj = pvs.getJSONObject(0);
-                    String bestMove = bestMoveObj.getString("moves").split(" ")[0];
+                if (jsonResponse.has("move")) {
+                    String bestMove = jsonResponse.getString("move");
                     runOnUiThread(() -> makeMove(bestMove));
                 } else {
                     retries--;
                     runOnUiThread(() -> Toast.makeText(HardActivity.this, "No valid moves found", Toast.LENGTH_LONG).show());
-                    makeBestAIMove();
+                    makeRandomMove();
                 }
+
             } catch (Exception e) {
                 retries--;
                 runOnUiThread(() -> Toast.makeText(HardActivity.this, "API Error: " + e.getMessage(), Toast.LENGTH_LONG).show());
                 e.printStackTrace();
-                makeBestAIMove();
+                makeRandomMove();
             }
         }).start();
+    }
+
+    private void makeRandomMove() {
+        try {
+            PyObject legalMovesPy = chessLogic.callAttr("get_legal_moves", currentFEN);
+            List<String> legalMoves = new ArrayList<>();
+            for (PyObject move : legalMovesPy.asList()) {
+                legalMoves.add(move.toString());
+            }
+
+            if (legalMoves.isEmpty()) {
+                runOnUiThread(() -> showGameOverDialog("No moves available. Game Over."));
+                return;
+            }
+
+            Random random = new Random();
+            String randomMove = legalMoves.get(random.nextInt(legalMoves.size()));
+            runOnUiThread(() -> makeMove(randomMove));
+        } catch (Exception e) {
+            runOnUiThread(() -> Toast.makeText(HardActivity.this, "Error selecting random move: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            e.printStackTrace();
+        }
     }
     private void showColorSelectionDialog() {
         new AlertDialog.Builder(this)

@@ -13,19 +13,16 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
-
+import android.content.SharedPreferences;
 import androidx.appcompat.app.AppCompatActivity;
-
 import com.caverock.androidsvg.PreserveAspectRatio;
 import com.caverock.androidsvg.SVG;
 import com.caverock.androidsvg.SVGParseException;
 import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
-
 import org.json.JSONArray;
 import org.json.JSONObject;
-
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
@@ -233,8 +230,10 @@ public class AnalysisActivity extends AppCompatActivity {
     private void updateBoard() {
         new Thread(() -> {
             try {
-                PyObject svgData = chessLogic1.callAttr("render_chess_board", currentFEN);
-                String boardSvg = svgData.toString();
+                SharedPreferences prefs = getSharedPreferences("AppSettings", MODE_PRIVATE);
+                String currentTheme = prefs.getString("boardTheme", "classic");
+                ChessEngine engine = new ChessEngine();
+                String boardSvg = engine.renderAnalysisBoardWithTheme(currentFEN, currentTheme);
                 runOnUiThread(() -> {
                     try {
                         SVG svg = SVG.getFromString(boardSvg);
