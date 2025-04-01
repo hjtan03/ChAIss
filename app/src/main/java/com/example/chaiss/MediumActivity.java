@@ -1,6 +1,7 @@
 package com.example.chaiss;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.drawable.PictureDrawable;
 import android.media.AudioAttributes;
 import android.media.SoundPool;
@@ -254,14 +255,19 @@ public class MediumActivity extends AppCompatActivity {
     private void updateBoard() {
         new Thread(() -> {
             try {
-                PyObject svgData;
+                SharedPreferences prefs = getSharedPreferences("AppSettings", MODE_PRIVATE);
+                String currentTheme = prefs.getString("boardTheme", "classic");
+                String[] legalMovesArray = null;
                 if (selectedSquare != null && legalMoves != null) {
-                    String[] legalMovesArray = legalMoves.toArray(new String[0]);
-                    svgData = chessLogic.callAttr("render_board", currentFEN, selectedSquare, (Object) legalMovesArray);
-                } else {
-                    svgData = chessLogic.callAttr("render_board", currentFEN);
+                    legalMovesArray = legalMoves.toArray(new String[0]);
                 }
-                String boardSvg = svgData.toString();
+                ChessEngine engine = new ChessEngine();
+                String boardSvg;
+                if (selectedSquare != null && legalMovesArray != null) {
+                    boardSvg = engine.renderBoardWithTheme(currentFEN, selectedSquare, legalMovesArray, currentTheme);
+                } else {
+                    boardSvg = engine.renderBoardWithTheme(currentFEN, null, null, currentTheme);
+                }
                 runOnUiThread(() -> {
                     try {
                         SVG svg = SVG.getFromString(boardSvg);

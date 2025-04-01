@@ -88,7 +88,7 @@
         app:srcCompat="@drawable/ic_back_arrow" />
 
     <ImageView
-        android:id="@+id/imageView6"
+        android:id="@+id/boardPreviewImage"
         android:layout_width="253dp"
         android:layout_height="256dp"
         android:layout_marginStart="79dp"

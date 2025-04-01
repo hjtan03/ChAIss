@@ -276,7 +276,6 @@ public class PlayActivity extends AppCompatActivity {
                 } else {
                     boardSvg = engine.renderBoardWithTheme(currentFEN, null, null, currentTheme);
                 }
-                final String finalBoardSvg = boardSvg;
                 runOnUiThread(() -> {
                     try {
                         SVG svg = SVG.getFromString(boardSvg);

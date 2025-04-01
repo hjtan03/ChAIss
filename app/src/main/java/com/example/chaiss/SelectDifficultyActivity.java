@@ -6,10 +6,14 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageButton;
+import android.content.SharedPreferences;
+import android.widget.ImageView;
+
 
 public class SelectDifficultyActivity extends AppCompatActivity {
     private Button btnEasy, btnMedium, btnHard;
     private ImageButton btnBack, btnSettings;
+    private ImageView boardPreviewImage;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -21,6 +25,7 @@ public class SelectDifficultyActivity extends AppCompatActivity {
         btnHard = findViewById(R.id.btn_hard);
         btnBack = findViewById(R.id.imageButtonBack);
         btnSettings = findViewById(R.id.imageButton); // settings button
+        boardPreviewImage = findViewById(R.id.boardPreviewImage);
 
         btnEasy.setOnClickListener(view -> openActivity(PlayActivity.class));
         btnMedium.setOnClickListener(view -> openActivity(MediumActivity.class));
@@ -32,10 +37,27 @@ public class SelectDifficultyActivity extends AppCompatActivity {
             Intent intent = new Intent(SelectDifficultyActivity.this, SettingsActivity.class);
             startActivity(intent);
         });
+        updateBoardPreview();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        updateBoardPreview();
+    }
     private void openActivity(Class<?> activityClass) {
         Intent intent = new Intent(SelectDifficultyActivity.this, activityClass);
         startActivity(intent);
+    }
+    private void updateBoardPreview() {
+        SharedPreferences prefs = getSharedPreferences("AppSettings", MODE_PRIVATE);
+        String currentTheme = prefs.getString("boardTheme", "classic");
+        if ("blue".equals(currentTheme)) {
+            boardPreviewImage.setImageResource(R.drawable.preview_blue);
+        } else if ("green".equals(currentTheme)) {
+            boardPreviewImage.setImageResource(R.drawable.preview_green);
+        } else {
+            boardPreviewImage.setImageResource(R.drawable.preview_classic);
+        }
     }
 }
