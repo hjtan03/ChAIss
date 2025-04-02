@@ -317,7 +317,7 @@ public class HardActivity extends AppCompatActivity {
             soundPool = null;
         }
     }
-    // use lichess API for best move; similar to analysis https://chess-api.com/
+    // use API for best move; similar to analysis https://chess-api.com/
     private void makeBestAIMove() {
         new Thread(() -> {
             try {
