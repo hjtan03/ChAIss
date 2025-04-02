@@ -15,6 +15,9 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import android.content.SharedPreferences;
 
+import androidx.recyclerview.widget.LinearLayoutManager; // ADDED FOR MOVE FEED
+import androidx.recyclerview.widget.RecyclerView;         // ADDED FOR MOVE FEED
+
 import com.caverock.androidsvg.PreserveAspectRatio;
 import com.caverock.androidsvg.SVG;
 import com.caverock.androidsvg.SVGParseException;
@@ -29,7 +32,6 @@ import java.util.Random;
 
 public class PlayActivity extends AppCompatActivity {
     private boolean userIsWhite;
-
     private Python py;
     private PyObject chessLogic;
     private String currentFEN;
@@ -42,14 +44,20 @@ public class PlayActivity extends AppCompatActivity {
 
     private SoundPool soundPool;
     private int moveSoundId;
-    private boolean isSoundEnabled; // ✅ Add this
+    private boolean isSoundEnabled;
+
+    // ADDED FOR MOVE FEED
+    private RecyclerView moveFeedRecyclerView;
+    private MoveFeedAdapter moveFeedAdapter;
+    private List<MoveItem> moveFeedList;
+    private int moveCounter = 1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_play);
 
-        // ✅ Load sound setting
+        // Load sound setting
         SharedPreferences prefs = getSharedPreferences("AppSettings", MODE_PRIVATE);
         isSoundEnabled = prefs.getBoolean("soundEnabled", true);
 
@@ -104,8 +112,7 @@ public class PlayActivity extends AppCompatActivity {
         });
 
         overlayContainer.setOnClickListener(v -> overlayContainer.setVisibility(View.GONE));
-        overlayMenu.setOnClickListener(v -> {
-        });
+        overlayMenu.setOnClickListener(v -> {});
 
         btnSettings.setOnClickListener(v -> {
             Intent intent = new Intent(PlayActivity.this, SettingsActivity.class);
@@ -118,6 +125,13 @@ public class PlayActivity extends AppCompatActivity {
             startActivity(intent);
             finish();
         });
+
+        // ADDED FOR MOVE FEED: Initialize RecyclerView and Adapter
+        moveFeedRecyclerView = findViewById(R.id.move_feed_recycler_view);
+        moveFeedList = new ArrayList<>();
+        moveFeedAdapter = new MoveFeedAdapter(moveFeedList);
+        moveFeedRecyclerView.setAdapter(moveFeedAdapter);
+        moveFeedRecyclerView.setLayoutManager(new LinearLayoutManager(this));
 
         showColorSelectionDialog();
     }
@@ -136,6 +150,11 @@ public class PlayActivity extends AppCompatActivity {
         selectedSquare = null;
         legalMoves = null;
         updateBoard();
+        // ADDED FOR MOVE FEED: Clear move list and reset move counter
+        if (moveFeedAdapter != null) {
+            moveFeedAdapter.clearMoves();
+        }
+        moveCounter = 1;
     }
 
     private void handleTouch(float x, float y) {
@@ -217,7 +236,6 @@ public class PlayActivity extends AppCompatActivity {
             PyObject result = chessLogic.callAttr("make_move", currentFEN, move);
             currentFEN = result.toString();
 
-            // ✅ Play sound only if enabled
             if (isSoundEnabled && moveSoundId != 0) {
                 soundPool.play(moveSoundId, 1, 1, 0, 0, 1);
             }
@@ -227,6 +245,16 @@ public class PlayActivity extends AppCompatActivity {
                 showGameOverDialog(gameResult.toString());
                 return;
             }
+
+            // ADDED FOR MOVE FEED: Add the move to the feed and auto-scroll
+            String currentPlayer = (moveCounter % 2 == 1) ? "White" : "Black";
+            if (moveFeedAdapter != null) {
+                MoveItem moveItem = new MoveItem(moveCounter, currentPlayer, move);
+                moveFeedAdapter.addMove(moveItem);
+                // ADDED FOR AUTO-SCROLL: Scroll to the bottom of the RecyclerView
+                moveFeedRecyclerView.smoothScrollToPosition(moveFeedAdapter.getItemCount() - 1);
+            }
+            moveCounter++;
 
             selectedSquare = null;
             legalMoves = null;
@@ -253,10 +281,8 @@ public class PlayActivity extends AppCompatActivity {
         if (col < 0 || col > 7 || row < 0 || row > 7) {
             return null;
         }
-
         char file = (char) ('a' + col);
         int rank = row + 1;
-
         return "" + file + rank;
     }
 
@@ -290,9 +316,7 @@ public class PlayActivity extends AppCompatActivity {
                     }
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> {
-                    Toast.makeText(this, "Error rendering board: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                });
+                runOnUiThread(() -> Toast.makeText(this, "Error rendering board: " + e.getMessage(), Toast.LENGTH_LONG).show());
                 e.printStackTrace();
             }
         }).start();
@@ -330,13 +354,13 @@ public class PlayActivity extends AppCompatActivity {
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             try {
                 PyObject legalMovesPy = chessLogic.callAttr("get_legal_moves", currentFEN);
-                List<String> legalMoves = new ArrayList<>();
+                List<String> legalMovesList = new ArrayList<>();
                 for (PyObject move : legalMovesPy.asList()) {
-                    legalMoves.add(move.toString());
+                    legalMovesList.add(move.toString());
                 }
 
-                if (!legalMoves.isEmpty()) {
-                    String randomMove = legalMoves.get(new Random().nextInt(legalMoves.size()));
+                if (!legalMovesList.isEmpty()) {
+                    String randomMove = legalMovesList.get(new Random().nextInt(legalMovesList.size()));
                     Log.d("ChessApp", "AI Move: " + randomMove);
                     makeMove(randomMove);
                 }

@@ -15,12 +15,16 @@ import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
+import androidx.recyclerview.widget.LinearLayoutManager; // ADDED FOR MOVE FEED
+import androidx.recyclerview.widget.RecyclerView;         // ADDED FOR MOVE FEED
+
 import com.caverock.androidsvg.PreserveAspectRatio;
 import com.caverock.androidsvg.SVG;
 import com.caverock.androidsvg.SVGParseException;
 import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
+
 import android.os.Handler;
 import android.os.Looper;
 import java.util.ArrayList;
@@ -29,7 +33,6 @@ import java.util.Random;
 
 public class MediumActivity extends AppCompatActivity {
     private boolean userIsWhite;
-
     private Python py;
     private PyObject chessLogic;
     private String currentFEN;
@@ -40,13 +43,19 @@ public class MediumActivity extends AppCompatActivity {
     private View overlayContainer;
     private View overlayMenu;
 
-    // SoundPool
     private SoundPool soundPool;
     private int moveSoundId;
+
+    // ADDED FOR MOVE FEED
+    private RecyclerView moveFeedRecyclerView;
+    private MoveFeedAdapter moveFeedAdapter;
+    private List<MoveItem> moveFeedList;
+    private int moveCounter = 1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Using the same layout as PlayActivity
         setContentView(R.layout.activity_play);
 
         if (!Python.isStarted()) {
@@ -63,12 +72,10 @@ public class MediumActivity extends AppCompatActivity {
                 .setUsage(AudioAttributes.USAGE_GAME)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build();
-
         soundPool = new SoundPool.Builder()
                 .setMaxStreams(1)
                 .setAudioAttributes(audioAttributes)
                 .build();
-
         moveSoundId = soundPool.load(this, R.raw.piece_move, 1);
 
         backArrow.setOnClickListener(v -> finish());
@@ -98,22 +105,27 @@ public class MediumActivity extends AppCompatActivity {
                 overlayContainer.setVisibility(View.VISIBLE);
             }
         });
-
         overlayContainer.setOnClickListener(v -> overlayContainer.setVisibility(View.GONE));
-        overlayMenu.setOnClickListener(v -> {
-        });
+        overlayMenu.setOnClickListener(v -> {});
 
         btnSettings.setOnClickListener(v -> {
             Intent intent = new Intent(MediumActivity.this, SettingsActivity.class);
             startActivity(intent);
             overlayContainer.setVisibility(View.GONE);
         });
-
         btnMainMenu.setOnClickListener(v -> {
             Intent intent = new Intent(MediumActivity.this, MainMenu.class);
             startActivity(intent);
             finish();
         });
+
+        // ADDED FOR MOVE FEED: Initialize RecyclerView and Adapter
+        moveFeedRecyclerView = findViewById(R.id.move_feed_recycler_view);
+        moveFeedList = new ArrayList<>();
+        moveFeedAdapter = new MoveFeedAdapter(moveFeedList);
+        moveFeedRecyclerView.setAdapter(moveFeedAdapter);
+        moveFeedRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+
         showColorSelectionDialog();
     }
 
@@ -131,6 +143,11 @@ public class MediumActivity extends AppCompatActivity {
         selectedSquare = null;
         legalMoves = null;
         updateBoard();
+        // ADDED FOR MOVE FEED: Clear feed and reset counter
+        if (moveFeedAdapter != null) {
+            moveFeedAdapter.clearMoves();
+        }
+        moveCounter = 1;
     }
 
     private void handleTouch(float x, float y) {
@@ -173,7 +190,6 @@ public class MediumActivity extends AppCompatActivity {
     private boolean isPawnPromotion(String from, String to) {
         int fromRank = Character.getNumericValue(from.charAt(1));
         int toRank = Character.getNumericValue(to.charAt(1));
-
         boolean isWhitePromotion, isBlackPromotion;
         if (userIsWhite) {
             isWhitePromotion = (fromRank == 7 && toRank == 8);
@@ -182,11 +198,9 @@ public class MediumActivity extends AppCompatActivity {
             isWhitePromotion = false;
             isBlackPromotion = (fromRank == 2 && toRank == 1);
         }
-
         if (!isWhitePromotion && !isBlackPromotion) {
             return false;
         }
-
         try {
             PyObject isPawn = chessLogic.callAttr("is_pawn", currentFEN, from);
             return isPawn.toBoolean();
@@ -211,19 +225,23 @@ public class MediumActivity extends AppCompatActivity {
         try {
             PyObject result = chessLogic.callAttr("make_move", currentFEN, move);
             currentFEN = result.toString();
-
             soundPool.play(moveSoundId, 1, 1, 0, 0, 1);
-
             PyObject gameResult = chessLogic.callAttr("check_game_result", currentFEN);
             if (!gameResult.toString().equals("Game still in progress")) {
                 showGameOverDialog(gameResult.toString());
                 return;
             }
-
+            // ADDED FOR MOVE FEED: Add move and auto-scroll
+            String currentPlayer = (moveCounter % 2 == 1) ? "White" : "Black";
+            if (moveFeedAdapter != null) {
+                MoveItem moveItem = new MoveItem(moveCounter, currentPlayer, move);
+                moveFeedAdapter.addMove(moveItem);
+                moveFeedRecyclerView.smoothScrollToPosition(moveFeedAdapter.getItemCount() - 1); // AUTO-SCROLL
+            }
+            moveCounter++;
             selectedSquare = null;
             legalMoves = null;
             updateBoard();
-
             if (isBotTurn()) {
                 new Handler(Looper.getMainLooper()).postDelayed(this::makeMediumAIMove, 2000);
             }
@@ -238,17 +256,13 @@ public class MediumActivity extends AppCompatActivity {
     private String getSquareFromTouch(float x, float y) {
         int boardSize = chessBoardImage.getWidth();
         int squareSize = boardSize / 8;
-
         int col = (int) (x / squareSize);
         int row = 7 - (int) (y / squareSize);
-
         if (col < 0 || col > 7 || row < 0 || row > 7) {
             return null;
         }
-
         char file = (char) ('a' + col);
         int rank = row + 1;
-
         return "" + file + rank;
     }
 
@@ -282,9 +296,7 @@ public class MediumActivity extends AppCompatActivity {
                     }
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> {
-                    Toast.makeText(this, "Error rendering board: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                });
+                runOnUiThread(() -> Toast.makeText(this, "Error rendering board: " + e.getMessage(), Toast.LENGTH_LONG).show());
                 e.printStackTrace();
             }
         }).start();
@@ -317,13 +329,13 @@ public class MediumActivity extends AppCompatActivity {
             soundPool = null;
         }
     }
-    // medium move difficulty
+
+    // medium move difficulty AI
     private void makeMediumAIMove() {
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             try {
                 PyObject bestMovePy = chessLogic.callAttr("get_best_move", currentFEN);
                 String bestMove = bestMovePy.toString();
-
                 if (bestMove != null && !bestMove.isEmpty()) {
                     Log.d("ChessApp", "AI Move (Heuristic): " + bestMove);
                     makeMove(bestMove);
@@ -333,6 +345,7 @@ public class MediumActivity extends AppCompatActivity {
             }
         }, 2000);
     }
+
     private void showColorSelectionDialog() {
         new AlertDialog.Builder(this)
                 .setTitle("Choose Your Color")
@@ -349,10 +362,10 @@ public class MediumActivity extends AppCompatActivity {
                 .setCancelable(false)
                 .show();
     }
+
     private void startGame() {
         currentFEN = chessLogic.callAttr("create_board").toString();
         updateBoard();
-
         chessBoardImage.setOnTouchListener((v, event) -> {
             if (event.getAction() == MotionEvent.ACTION_DOWN) {
                 handleTouch(event.getX(), event.getY());
@@ -361,9 +374,9 @@ public class MediumActivity extends AppCompatActivity {
             return false;
         });
     }
+
     private boolean isBotTurn() {
         char currentTurn = currentFEN.split(" ")[1].charAt(0);
         return (userIsWhite && currentTurn == 'b') || (!userIsWhite && currentTurn == 'w');
     }
-
 }
