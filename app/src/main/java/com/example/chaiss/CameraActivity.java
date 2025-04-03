@@ -6,11 +6,16 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.Toast;
+import android.net.Uri;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.camera.core.Camera;
 import androidx.camera.core.CameraSelector;
+import androidx.camera.core.ImageCapture;
+import androidx.camera.core.ImageCaptureException;
 import androidx.camera.core.Preview;
 import androidx.camera.lifecycle.ProcessCameraProvider;
 import androidx.core.app.ActivityCompat;
@@ -19,13 +24,19 @@ import androidx.camera.view.PreviewView;
 
 import com.google.common.util.concurrent.ListenableFuture;
 
+import java.io.File;
+import java.text.SimpleDateFormat;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import androidx.appcompat.app.AlertDialog;
+import android.os.Environment;
+
 
 public class CameraActivity extends AppCompatActivity {
 
     private PreviewView previewView;
+    private ImageCapture imageCapture;
     private ExecutorService cameraExecutor;
     private static final int CAMERA_PERMISSION_CODE = 1001;
 
@@ -36,19 +47,22 @@ public class CameraActivity extends AppCompatActivity {
 
         previewView = findViewById(R.id.preview_view);
         ImageButton backButton = findViewById(R.id.button_back);
-
         ImageButton infoButton = findViewById(R.id.button_info);
+        ImageButton captureButton = findViewById(R.id.button_capture);
+        captureButton.setOnClickListener(v -> takePhoto());
+
+
         infoButton.setOnClickListener(v -> {
             new AlertDialog.Builder(CameraActivity.this)
                     .setTitle("Simulation Info")
-                    .setMessage("This is what would simulate a real-time camera feed for what we planned for AI-based move detection. This feature shows our capability to use the camera feature. Hold shift to be able to move around.")
+                    .setMessage("This is what would simulate a real-time camera feed for AI-based move detection. Hold shift to move around.")
                     .setPositiveButton("OK", (dialog, which) -> dialog.dismiss())
                     .show();
         });
 
-
-
         backButton.setOnClickListener(v -> finish());
+
+        captureButton.setOnClickListener(v -> takePhoto());
 
         cameraExecutor = Executors.newSingleThreadExecutor();
 
@@ -74,9 +88,11 @@ public class CameraActivity extends AppCompatActivity {
                         .requireLensFacing(CameraSelector.LENS_FACING_BACK)
                         .build();
 
+                imageCapture = new ImageCapture.Builder().build();
+
                 preview.setSurfaceProvider(previewView.getSurfaceProvider());
 
-                Camera camera = cameraProvider.bindToLifecycle(this, cameraSelector, preview);
+                Camera camera = cameraProvider.bindToLifecycle(this, cameraSelector, preview, imageCapture);
 
             } catch (Exception e) {
                 e.printStackTrace();
@@ -84,6 +100,39 @@ public class CameraActivity extends AppCompatActivity {
             }
         }, ContextCompat.getMainExecutor(this));
     }
+
+    private void takePhoto() {
+        if (imageCapture == null) {
+            Toast.makeText(this, "Camera not initialized", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+
+        File storageDir = new File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "ChAIss");
+        if (!storageDir.exists()) {
+            storageDir.mkdirs();
+        }
+
+        File photoFile = new File(storageDir,
+                new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(System.currentTimeMillis()) + ".jpg");
+
+        ImageCapture.OutputFileOptions outputFileOptions =
+                new ImageCapture.OutputFileOptions.Builder(photoFile).build();
+
+        imageCapture.takePicture(outputFileOptions, ContextCompat.getMainExecutor(this),
+                new ImageCapture.OnImageSavedCallback() {
+                    @Override
+                    public void onImageSaved(@NonNull ImageCapture.OutputFileResults outputFileResults) {
+                        Toast.makeText(CameraActivity.this, "Photo saved: " + photoFile.getAbsolutePath(), Toast.LENGTH_SHORT).show();
+                    }
+
+                    @Override
+                    public void onError(@NonNull ImageCaptureException exception) {
+                        Toast.makeText(CameraActivity.this, "Failed to capture photo.", Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
 
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
