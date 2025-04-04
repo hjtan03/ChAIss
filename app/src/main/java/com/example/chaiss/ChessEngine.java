@@ -45,7 +45,7 @@ public class ChessEngine {
         return chessLogic.callAttr("set_piece", fen, piece, square).toString();
     }
 
-    public String renderBoardWithTheme(String fen, String selectedSquare, String[] highlights, String theme) {
+    public String renderBoardWithTheme(String fen, String selectedSquare, String[] highlights, String theme, boolean flipBoard) {
         PyObject pySelected = (selectedSquare != null) ? PyObject.fromJava(selectedSquare) : PyObject.fromJava(null);
         PyObject pyMoves;
         if (highlights != null) {
@@ -54,7 +54,7 @@ public class ChessEngine {
             pyMoves = PyObject.fromJava(null);
         }
 
-        return chessLogic.callAttr("render_board", fen, pySelected, pyMoves, theme).toString();
+        return chessLogic.callAttr("render_board", fen, pySelected, pyMoves, theme, flipBoard).toString();
     }
 
     public String renderAnalysisBoardWithTheme(String fen, String theme) {

@@ -64,10 +64,10 @@ public class HardActivity extends AppCompatActivity {
     private TextView capturedWhiteText, capturedBlackText;
     private List<String> capturedWhitePieces = new ArrayList<>();
     private List<String> capturedBlackPieces = new ArrayList<>();
-
     private LinearLayout whiteCapturesLayout;
     private LinearLayout blackCapturesLayout;
-
+    private boolean boardFlipped = false;
+    private PremoveManager premoveManager = new PremoveManager();
 
     private static final Map<String, Integer> PIECE_IMAGES = new HashMap<>();
     static {
@@ -202,8 +202,21 @@ public class HardActivity extends AppCompatActivity {
             return;
         }
         if (isBotTurn()) {
+            // Let user input premove during bot turn
+            if (selectedSquare == null) {
+                selectedSquare = square;
+                Toast.makeText(this, "Premove: selected " + selectedSquare, Toast.LENGTH_SHORT).show();
+            } else {
+                String premove = selectedSquare + square;
+                premoveManager.setPremove(selectedSquare, square);
+                Toast.makeText(this, "Premove set: " + premove, Toast.LENGTH_SHORT).show();
+                selectedSquare = null;
+                legalMoves = null;
+                updateBoard();
+            }
             return;
-        }
+
+    }
         if (selectedSquare == null) {
             selectedSquare = square;
             try {
@@ -334,6 +347,9 @@ public class HardActivity extends AppCompatActivity {
             if (isBotTurn()) {
                 new Handler(Looper.getMainLooper()).postDelayed(this::makeBestAIMove, 2000);
             }
+            else {
+                checkAndPlayPremove();
+            }
         } catch (Exception e) {
             Toast.makeText(this, "Invalid move: " + e.getMessage(), Toast.LENGTH_SHORT).show();
             selectedSquare = null;
@@ -343,17 +359,38 @@ public class HardActivity extends AppCompatActivity {
     }
 
     private String getSquareFromTouch(float x, float y) {
-        int boardSize = chessBoardImage.getWidth();
+        int[] location = new int[2];
+        chessBoardImage.getLocationOnScreen(location);
+
+        int boardLeft = location[0];
+        int boardTop = location[1];
+        int boardSize = chessBoardImage.getWidth(); // assumes square board
+
+        float localX = x;
+        float localY = y;
+
         int squareSize = boardSize / 8;
-        int col = (int) (x / squareSize);
-        int row = 7 - (int) (y / squareSize);
+        int col = (int) (localX / squareSize);
+        int row = (int) (localY / squareSize);
+
         if (col < 0 || col > 7 || row < 0 || row > 7) {
             return null;
         }
+
+        if (boardFlipped) {
+            col = 7 - col;
+            row = row; // top is rank 8
+        } else {
+            row = 7 - row; // bottom is rank 1
+        }
+
         char file = (char) ('a' + col);
         int rank = row + 1;
+
+        Log.d("TouchSquare", "Touched: file=" + file + ", rank=" + rank + " -> " + file + rank);
         return "" + file + rank;
     }
+
 
     private void updateBoard() {
         new Thread(() -> {
@@ -367,9 +404,9 @@ public class HardActivity extends AppCompatActivity {
                 ChessEngine engine = new ChessEngine();
                 String boardSvg;
                 if (selectedSquare != null && legalMovesArray != null) {
-                    boardSvg = engine.renderBoardWithTheme(currentFEN, selectedSquare, legalMovesArray, currentTheme);
+                    boardSvg = engine.renderBoardWithTheme(currentFEN, selectedSquare, legalMovesArray, currentTheme, boardFlipped);
                 } else {
-                    boardSvg = engine.renderBoardWithTheme(currentFEN, null, null, currentTheme);
+                    boardSvg = engine.renderBoardWithTheme(currentFEN, null, null, currentTheme, boardFlipped);
                 }
                 runOnUiThread(() -> {
                     try {
@@ -495,10 +532,12 @@ public class HardActivity extends AppCompatActivity {
                 .setMessage("Do you want to play as White or Black?")
                 .setPositiveButton("White", (dialog, which) -> {
                     userIsWhite = true;
+                    boardFlipped = false;
                     startGame();
                 })
                 .setNegativeButton("Black", (dialog, which) -> {
                     userIsWhite = false;
+                    boardFlipped = true;
                     startGame();
                     new Handler(Looper.getMainLooper()).postDelayed(this::makeBestAIMove, 2000);
                 })
@@ -517,6 +556,31 @@ public class HardActivity extends AppCompatActivity {
             return false;
         });
     }
+    private void checkAndPlayPremove() {
+        if (!premoveManager.hasPremove()) return;
+
+        try {
+            PyObject legalMovesPy = chessLogic.callAttr("get_legal_moves", currentFEN);
+            List<String> legalMovesList = new ArrayList<>();
+            for (PyObject move : legalMovesPy.asList()) {
+                legalMovesList.add(move.toString());
+            }
+
+            if (premoveManager.isPremoveLegal(legalMovesList)) {
+                String move = premoveManager.getPremove();
+                premoveManager.clearPremove();
+                Toast.makeText(this, "Premove played: " + move, Toast.LENGTH_SHORT).show();
+                makeMove(move);
+            } else {
+                Toast.makeText(this, "Premove was illegal. Discarded.", Toast.LENGTH_SHORT).show();
+                premoveManager.clearPremove();
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "Premove error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            premoveManager.clearPremove();
+        }
+    }
+
 
     private boolean isBotTurn() {
         char currentTurn = currentFEN.split(" ")[1].charAt(0);

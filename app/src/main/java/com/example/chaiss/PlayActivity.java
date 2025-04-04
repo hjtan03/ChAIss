@@ -62,8 +62,8 @@ public class PlayActivity extends AppCompatActivity {
     private List<String> capturedBlackPieces = new ArrayList<>();
     private LinearLayout whiteCapturesLayout;
     private LinearLayout blackCapturesLayout;
-
     private PremoveManager premoveManager = new PremoveManager();
+    private boolean boardFlipped = false;
 
 
     private static final Map<String, Integer> PIECE_IMAGES = new HashMap<>();
@@ -374,19 +374,40 @@ public class PlayActivity extends AppCompatActivity {
     }
 
     private String getSquareFromTouch(float x, float y) {
-        int boardSize = chessBoardImage.getWidth();
-        int squareSize = boardSize / 8;
+        int[] location = new int[2];
+        chessBoardImage.getLocationOnScreen(location);
 
-        int col = (int) (x / squareSize);
-        int row = 7 - (int) (y / squareSize);
+        int boardLeft = location[0];
+        int boardTop = location[1];
+        int boardSize = chessBoardImage.getWidth(); // assumes square board
+
+        float localX = x;
+        float localY = y;
+
+        int squareSize = boardSize / 8;
+        int col = (int) (localX / squareSize);
+        int row = (int) (localY / squareSize);
 
         if (col < 0 || col > 7 || row < 0 || row > 7) {
             return null;
         }
+
+        if (boardFlipped) {
+            col = 7 - col;
+            row = row; // top is rank 8
+        } else {
+            row = 7 - row; // bottom is rank 1
+        }
+
         char file = (char) ('a' + col);
         int rank = row + 1;
+
+        Log.d("TouchSquare", "Touched: file=" + file + ", rank=" + rank + " -> " + file + rank);
         return "" + file + rank;
     }
+
+
+
 
     private void updateBoard() {
         new Thread(() -> {
@@ -400,9 +421,9 @@ public class PlayActivity extends AppCompatActivity {
                 ChessEngine engine = new ChessEngine();
                 String boardSvg;
                 if (selectedSquare != null && legalMovesArray != null) {
-                    boardSvg = engine.renderBoardWithTheme(currentFEN, selectedSquare, legalMovesArray, currentTheme);
+                    boardSvg = engine.renderBoardWithTheme(currentFEN, selectedSquare, legalMovesArray, currentTheme, boardFlipped);
                 } else {
-                    boardSvg = engine.renderBoardWithTheme(currentFEN, null, null, currentTheme);
+                    boardSvg = engine.renderBoardWithTheme(currentFEN, null, null, currentTheme, boardFlipped);
                 }
                 runOnUiThread(() -> {
                     try {
@@ -505,10 +526,12 @@ public class PlayActivity extends AppCompatActivity {
                 .setMessage("Do you want to play as White or Black?")
                 .setPositiveButton("White", (dialog, which) -> {
                     userIsWhite = true;
+                    boardFlipped = false;
                     startGame();
                 })
                 .setNegativeButton("Black", (dialog, which) -> {
                     userIsWhite = false;
+                    boardFlipped = true;
                     startGame();
                     new Handler(Looper.getMainLooper()).postDelayed(this::makeRandomAIMove, 2000);
                 })

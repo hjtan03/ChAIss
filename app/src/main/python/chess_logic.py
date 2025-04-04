@@ -54,7 +54,7 @@ def get_legal_moves_from_square(fen, square):
             legal_moves.append(to_square)
     return legal_moves
 
-def render_board(fen, selected_square=None, legal_moves=None, theme='classic'):
+def render_board(fen, selected_square=None, legal_moves=None, theme='classic', flip_board=False):
     board = chess.Board(fen)
     squares_to_highlight = {}
     if selected_square:
@@ -66,25 +66,24 @@ def render_board(fen, selected_square=None, legal_moves=None, theme='classic'):
             sq = chess.parse_square(move_square)
             squares_to_highlight[sq] = "#f5a9a9"
 
-    if theme == 'blue':
-        light_color = '#DBEAF9'
-        dark_color = '#70A3D9'
-    elif theme == 'green':
-        light_color = '#E0F0D9'
-        dark_color = '#4C8B5F'
-    else:
-        light_color = '#F3D9B2'
-        dark_color = '#B78959'
+    light_color, dark_color = {
+        'blue': ('#DBEAF9', '#70A3D9'),
+        'green': ('#E0F0D9', '#4C8B5F'),
+    }.get(theme, ('#F3D9B2', '#B78959'))
 
     svg_data = chess.svg.board(
         board,
         squares=squares_to_highlight,
-        colors = {
+        orientation=chess.BLACK if flip_board else chess.WHITE,  # ← KEY LINE
+        colors={
             'square light': light_color,
             'square dark': dark_color
         }
     )
+
+
     return svg_data
+
 
 def check_game_result(fen):
     board = chess.Board(fen)
