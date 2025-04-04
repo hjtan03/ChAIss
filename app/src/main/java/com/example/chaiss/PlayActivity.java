@@ -12,6 +12,7 @@ import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.LinearLayout;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import android.content.SharedPreferences;
@@ -30,6 +31,9 @@ import android.os.Looper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.Map;
+import java.util.HashMap;
+
 
 public class PlayActivity extends AppCompatActivity {
     private boolean userIsWhite;
@@ -56,6 +60,28 @@ public class PlayActivity extends AppCompatActivity {
     private TextView capturedWhiteText, capturedBlackText; // new UI references
     private List<String> capturedWhitePieces = new ArrayList<>();
     private List<String> capturedBlackPieces = new ArrayList<>();
+    private LinearLayout whiteCapturesLayout;
+    private LinearLayout blackCapturesLayout;
+
+
+    private static final Map<String, Integer> PIECE_IMAGES = new HashMap<>();
+    static {
+        // White pieces
+        PIECE_IMAGES.put("P", R.drawable.wpawn);
+        PIECE_IMAGES.put("R", R.drawable.wrook);
+        PIECE_IMAGES.put("N", R.drawable.wknight);
+        PIECE_IMAGES.put("B", R.drawable.wbishop);
+        PIECE_IMAGES.put("Q", R.drawable.wqueen);
+        PIECE_IMAGES.put("K", R.drawable.wking);
+
+        // Black pieces
+        PIECE_IMAGES.put("p", R.drawable.bpawn);
+        PIECE_IMAGES.put("r", R.drawable.brook);
+        PIECE_IMAGES.put("n", R.drawable.bknight);
+        PIECE_IMAGES.put("b", R.drawable.bbishop);
+        PIECE_IMAGES.put("q", R.drawable.bqueen);
+        PIECE_IMAGES.put("k", R.drawable.bking);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -74,6 +100,9 @@ public class PlayActivity extends AppCompatActivity {
 
         capturedWhiteText = findViewById(R.id.capturedWhiteText);
         capturedBlackText = findViewById(R.id.capturedBlackText);
+
+        whiteCapturesLayout = findViewById(R.id.whiteCapturesLayout);
+        blackCapturesLayout = findViewById(R.id.blackCapturesLayout);
 
         chessBoardImage = findViewById(R.id.chess_board);
         ImageView backArrow = findViewById(R.id.back_arrow);
@@ -245,13 +274,28 @@ public class PlayActivity extends AppCompatActivity {
     }
 
     private void handleCapturedPiece(String capturedSymbol) {
-        if (capturedSymbol.isEmpty()) return; // no capture
+        if (!PIECE_IMAGES.containsKey(capturedSymbol)) {
+            return;
+        }
+        int imageRes = PIECE_IMAGES.get(capturedSymbol);
+        ImageView pieceImage = new ImageView(this);
+        pieceImage.setImageResource(imageRes);
+        int sizeInDp = 20;
+        float scale = getResources().getDisplayMetrics().density;
+        int sizeInPx = (int) (sizeInDp * scale + 0.5f);
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(sizeInPx, sizeInPx);
+        pieceImage.setLayoutParams(params);
+        pieceImage.setAdjustViewBounds(true);
+        pieceImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
 
         // uppercase = White piece; that means Black captured it
         if (Character.isUpperCase(capturedSymbol.charAt(0))) {
             capturedWhitePieces.add(capturedSymbol);
+            whiteCapturesLayout.addView(pieceImage);
         } else {
             capturedBlackPieces.add(capturedSymbol);
+            blackCapturesLayout.addView(pieceImage);
         }
 
         updateCapturedPiecesUI();
@@ -272,6 +316,8 @@ public class PlayActivity extends AppCompatActivity {
             String capturedSymbol = tuple.get(1).toString();
 
             currentFEN = newFen;
+            Log.d("ChessApp", "After move, FEN = " + currentFEN
+                    + ", next turn = " + currentFEN.split(" ")[1]);
 
             if (!capturedSymbol.isEmpty()) {
                 handleCapturedPiece(capturedSymbol);
@@ -443,6 +489,7 @@ public class PlayActivity extends AppCompatActivity {
 
     private boolean isBotTurn() {
         char currentTurn = currentFEN.split(" ")[1].charAt(0);
+        Log.d("ChessApp", "isBotTurn() called: currentTurn = " + currentTurn);
         return (userIsWhite && currentTurn == 'b') || (!userIsWhite && currentTurn == 'w');
     }
 }

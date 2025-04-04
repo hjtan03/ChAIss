@@ -120,21 +120,30 @@
     <TextView
         android:id="@+id/capturedWhiteText"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:textColor="@android:color/white"
-        android:text="White Captures: "
-        app:layout_constraintTop_toBottomOf="@+id/chess_board"
-        app:layout_constraintStart_toStartOf="parent" />
+        android:layout_height="wrap_content" />
 
     <TextView
         android:id="@+id/capturedBlackText"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:textColor="@android:color/white"
-        android:text="Black Captures: "
+        android:text="Black Captures: " />
+
+    <LinearLayout
+        android:id="@+id/whiteCapturesLayout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="40dp"
+        android:orientation="horizontal"
         app:layout_constraintBottom_toTopOf="@+id/chess_board"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <LinearLayout
+        android:id="@+id/blackCapturesLayout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="40dp"
+        android:orientation="horizontal"
+        app:layout_constraintTop_toBottomOf="@+id/chess_board"
         app:layout_constraintStart_toStartOf="parent" />
 
     <!-- RecyclerView for the move feed -->
