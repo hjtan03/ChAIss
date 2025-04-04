@@ -63,6 +63,8 @@ public class PlayActivity extends AppCompatActivity {
     private LinearLayout whiteCapturesLayout;
     private LinearLayout blackCapturesLayout;
 
+    private PremoveManager premoveManager = new PremoveManager();
+
 
     private static final Map<String, Integer> PIECE_IMAGES = new HashMap<>();
     static {
@@ -205,8 +207,21 @@ public class PlayActivity extends AppCompatActivity {
             return;
         }
         if (isBotTurn()) {
+            // Let the user input a premove
+            if (selectedSquare == null) {
+                selectedSquare = square;
+                Toast.makeText(this, "Premove: selected " + selectedSquare, Toast.LENGTH_SHORT).show();
+            } else {
+                String premove = selectedSquare + square;
+                premoveManager.setPremove(selectedSquare, square);
+                Toast.makeText(this, "Premove set: " + premove, Toast.LENGTH_SHORT).show();
+                selectedSquare = null;
+                legalMoves = null;
+                updateBoard();
+            }
             return;
-        }
+
+    }
         if (selectedSquare == null) {
             selectedSquare = square;
             try {
@@ -450,12 +465,39 @@ public class PlayActivity extends AppCompatActivity {
                     String randomMove = legalMovesList.get(new Random().nextInt(legalMovesList.size()));
                     Log.d("ChessApp", "AI Move: " + randomMove);
                     makeMove(randomMove);
+                    checkAndPlayPremove();
                 }
             } catch (Exception e) {
                 Toast.makeText(this, "AI move error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
             }
         }, 2000);
     }
+
+    private void checkAndPlayPremove() {
+        if (!premoveManager.hasPremove()) return;
+
+        try {
+            PyObject legalMovesPy = chessLogic.callAttr("get_legal_moves", currentFEN);
+            List<String> legalMovesList = new ArrayList<>();
+            for (PyObject move : legalMovesPy.asList()) {
+                legalMovesList.add(move.toString());
+            }
+
+            if (premoveManager.isPremoveLegal(legalMovesList)) {
+                String move = premoveManager.getPremove();
+                premoveManager.clearPremove();
+                Toast.makeText(this, "Premove played: " + move, Toast.LENGTH_SHORT).show();
+                makeMove(move);
+            } else {
+                Toast.makeText(this, "Premove illegal, discarded.", Toast.LENGTH_SHORT).show();
+                premoveManager.clearPremove();
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "Error checking premove: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            premoveManager.clearPremove();
+        }
+    }
+
 
     private void showColorSelectionDialog() {
         new AlertDialog.Builder(this)
