@@ -297,10 +297,14 @@ public class HardActivity extends AppCompatActivity {
         pieceImage.setAdjustViewBounds(true);
         pieceImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
         // uppercase = White piece; that means Black captured it
-        if (Character.isUpperCase(capturedSymbol.charAt(0))) {
+        boolean whitePiece = Character.isUpperCase(capturedSymbol.charAt(0));
+
+        if ((whitePiece && !boardFlipped) || (!whitePiece && boardFlipped)) {
+            // White captured, show on top
             capturedWhitePieces.add(capturedSymbol);
             whiteCapturesLayout.addView(pieceImage);
         } else {
+            // Black captured, show on bottom
             capturedBlackPieces.add(capturedSymbol);
             blackCapturesLayout.addView(pieceImage);
         }
