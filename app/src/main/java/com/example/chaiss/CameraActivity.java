@@ -55,7 +55,7 @@ public class CameraActivity extends AppCompatActivity {
         infoButton.setOnClickListener(v -> {
             new AlertDialog.Builder(CameraActivity.this)
                     .setTitle("Simulation Info")
-                    .setMessage("This is what would simulate a real-time camera feed for AI-based move detection. Hold shift to move around.")
+                    .setMessage("This is what would simulate a real-time camera feed for AI-based move detection. Hold shift to move around. Feel free to take a picture, and it will be saved in your Android system.")
                     .setPositiveButton("OK", (dialog, which) -> dialog.dismiss())
                     .show();
         });
