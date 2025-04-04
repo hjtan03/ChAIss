@@ -174,21 +174,27 @@ def evaluate_piece_development(fen):
 
 def evaluate_king_safety(fen):
     board = chess.Board(fen)
-    king_safety_score = 0
-
-    for color in [chess.WHITE, chess.BLACK]:
+    def king_safety(color):
         king_square = board.king(color)
+        if king_square is None:
+            return float('inf')
         file = chess.square_file(king_square)
         rank = chess.square_rank(king_square)
-
+        score = 0
         if (color == chess.WHITE and rank == 0) or (color == chess.BLACK and rank == 7):
-            king_safety_score += 1  # Castled king
-
-        pawns_nearby = sum(
-            1 for sq in [chess.square(file + i, rank - 1) for i in range(-1, 2)]
-            if board.piece_at(sq) and board.piece_at(sq).piece_type == chess.PAWN
-        )
-
-        king_safety_score += pawns_nearby * 0.5
-
-    return king_safety_score
+            score -= 1
+        direction = 1 if color == chess.WHITE else -1
+        shield_rank = rank + direction
+        pawns_in_front = 0
+        for df in [-1, 0, 1]:
+            f = file + df
+            if 0 <= f <= 7 and 0 <= shield_rank <= 7:
+                sq = chess.square(f, shield_rank)
+                piece = board.piece_at(sq)
+                if piece and piece.piece_type == chess.PAWN and piece.color == color:
+                    pawns_in_front += 1
+        score -= pawns_in_front * 0.5
+        return score
+    white_safety = king_safety(chess.WHITE)
+    black_safety = king_safety(chess.BLACK)
+    return black_safety - white_safety

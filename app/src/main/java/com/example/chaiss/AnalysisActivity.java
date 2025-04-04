@@ -175,7 +175,7 @@ public class AnalysisActivity extends AppCompatActivity {
     private void showInstructionsDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle("Instructions");
-        builder.setMessage("Set up the board how you want, and we will quickly evaluate the position given the score of both sides. Simply drag and drop any piece to any square. If you want to take a piece, just drag a piece on top of another to capture it. A positive number indicates a winning position, while a negative score indicates a losing position.");
+        builder.setMessage("Set up the board how you want, and we will quickly evaluate the position given the score of both sides. Simply drag and drop any piece to any square. If you want to take a piece, just drag a piece on top of another to capture it. You can reset the board or add a piece if needed. In general, a positive number is better for white, while a negative score indicates a better position for black. The evaluation score indicates who has more pieces all together. The pawn structure score indicates who has the better pawn structure. The piece development score looks at the development of the bishops, knights, rooks, and queens. The king safety score indicates whose king is safer. Finally, the best move is also given for white or black when analyzed.");
         builder.setPositiveButton("OK", (dialog, which) -> dialog.dismiss());
         builder.show();
     }
