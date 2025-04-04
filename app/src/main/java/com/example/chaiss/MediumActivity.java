@@ -11,6 +11,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
+import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -52,6 +53,10 @@ public class MediumActivity extends AppCompatActivity {
     private List<MoveItem> moveFeedList;
     private int moveCounter = 1;
 
+    private TextView capturedWhiteText, capturedBlackText;
+    private List<String> capturedWhitePieces = new ArrayList<>();
+    private List<String> capturedBlackPieces = new ArrayList<>();
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -63,6 +68,9 @@ public class MediumActivity extends AppCompatActivity {
         }
         py = Python.getInstance();
         chessLogic = py.getModule("chess_logic");
+
+        capturedWhiteText = findViewById(R.id.capturedWhiteText);
+        capturedBlackText = findViewById(R.id.capturedBlackText);
 
         chessBoardImage = findViewById(R.id.chess_board);
         ImageView backArrow = findViewById(R.id.back_arrow);
@@ -148,6 +156,10 @@ public class MediumActivity extends AppCompatActivity {
             moveFeedAdapter.clearMoves();
         }
         moveCounter = 1;
+
+        capturedWhitePieces.clear();
+        capturedBlackPieces.clear();
+        updateCapturedPiecesUI();
     }
 
     private void handleTouch(float x, float y) {
@@ -221,10 +233,32 @@ public class MediumActivity extends AppCompatActivity {
                 .show();
     }
 
+    private void handleCapturedPiece(String capturedSymbol) {
+        if (capturedSymbol.isEmpty()) return;
+        if (Character.isUpperCase(capturedSymbol.charAt(0))) {
+            capturedWhitePieces.add(capturedSymbol);
+        } else {
+            capturedBlackPieces.add(capturedSymbol);
+        }
+        updateCapturedPiecesUI();
+    }
+
+    private void updateCapturedPiecesUI() {
+        capturedWhiteText.setText("White Captured: " + capturedWhitePieces.toString());
+        capturedBlackText.setText("Black Captured: " + capturedBlackPieces.toString());
+    }
+
     private void makeMove(String move) {
         try {
             PyObject result = chessLogic.callAttr("make_move", currentFEN, move);
-            currentFEN = result.toString();
+            List<PyObject> tuple = result.asList();
+            String newFen = tuple.get(0).toString();
+            String capturedSymbol = tuple.get(1).toString();
+            currentFEN = newFen;
+            if (!capturedSymbol.isEmpty()) {
+                handleCapturedPiece(capturedSymbol);
+            }
+
             soundPool.play(moveSoundId, 1, 1, 0, 0, 1);
             PyObject gameResult = chessLogic.callAttr("check_game_result", currentFEN);
             if (!gameResult.toString().equals("Game still in progress")) {

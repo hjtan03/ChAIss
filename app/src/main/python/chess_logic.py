@@ -13,17 +13,26 @@ def get_legal_moves(fen):
 
 def make_move(fen, move):
     board = chess.Board(fen)
+    captured_symbol = ""
     try:
-        if board.is_legal(chess.Move.from_uci(move)):
-            board.push(chess.Move.from_uci(move))
+        move_obj = chess.Move.from_uci(move)
+        if board.is_legal(move_obj):
+            piece_on_to_square = board.piece_at(move_obj.to_square)
+            if piece_on_to_square:
+                captured_symbol = piece_on_to_square.symbol()
+            board.push(move_obj)
         elif len(move) == 5 and move[4] in "qrbn":
-            board.push(chess.Move.from_uci(move))
+            move_obj = chess.Move.from_uci(move)
+            piece_on_to_square = board.piece_at(move_obj.to_square)
+            if piece_on_to_square:
+                captured_symbol = piece_on_to_square.symbol()
+            board.push(move_obj)
         else:
-            return fen
+            return fen, captured_symbol
     except:
-        return fen
+        return fen, captured_symbol
 
-    return board.fen()
+    return board.fen(), captured_symbol
 
 def get_legal_moves_from_square(fen, square):
     board = chess.Board(fen)
