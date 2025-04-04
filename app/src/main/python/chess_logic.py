@@ -17,10 +17,20 @@ def make_move(fen, move):
     try:
         move_obj = chess.Move.from_uci(move)
         if board.is_legal(move_obj):
-            piece_on_to_square = board.piece_at(move_obj.to_square)
-            if piece_on_to_square:
-                captured_symbol = piece_on_to_square.symbol()
-            board.push(move_obj)
+            if board.is_en_passant(move_obj):
+                if board.turn == chess.WHITE:
+                    capture_square = move_obj.to_square - 8
+                else:
+                    capture_square = move_obj.to_square + 8
+                piece_on_to_square = board.piece_at(capture_square)
+                if piece_on_to_square:
+                    captured_symbol = piece_on_to_square.symbol()
+                board.push(move_obj)
+            else:
+               piece_on_to_square = board.piece_at(move_obj.to_square)
+               if piece_on_to_square:
+                   captured_symbol = piece_on_to_square.symbol()
+               board.push(move_obj)
         elif len(move) == 5 and move[4] in "qrbn":
             move_obj = chess.Move.from_uci(move)
             piece_on_to_square = board.piece_at(move_obj.to_square)
