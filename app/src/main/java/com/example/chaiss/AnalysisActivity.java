@@ -38,6 +38,7 @@ public class AnalysisActivity extends AppCompatActivity {
     private String selectedSquare = null;
     private boolean isDragging = false;
     private boolean isLocked = false;
+    private boolean boardFlipped = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -96,6 +97,16 @@ public class AnalysisActivity extends AppCompatActivity {
             Intent intent = new Intent(AnalysisActivity.this, SettingsActivity.class);
             startActivity(intent);
         });
+
+        Button flipButton = findViewById(R.id.flip_button);
+        flipButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                boardFlipped = !boardFlipped;
+                updateBoard();
+            }
+        });
+
     }
 
     private void showPieceSelectionDialog() {
@@ -230,9 +241,16 @@ public class AnalysisActivity extends AppCompatActivity {
     private String getSquareFromTouch(float x, float y) {
         int boardSize = chessBoardImage.getWidth();
         int squareSize = boardSize / 8;
-        int col = (int) (x / squareSize);
-        int row = 7 - (int) (y / squareSize);
-
+        int col, row;
+        if (boardFlipped) {
+            // In a flipped board, the leftmost pixel corresponds to file 'h'
+            col = 7 - (int)(x / squareSize);
+            // And the top corresponds to rank 1 (so row is calculated normally)
+            row = (int)(y / squareSize);
+        } else {
+            col = (int)(x / squareSize);
+            row = 7 - (int)(y / squareSize);
+        }
         if (col < 0 || col > 7 || row < 0 || row > 7) {
             return null;
         }
@@ -247,7 +265,7 @@ public class AnalysisActivity extends AppCompatActivity {
                 SharedPreferences prefs = getSharedPreferences("AppSettings", MODE_PRIVATE);
                 String currentTheme = prefs.getString("boardTheme", "classic");
                 ChessEngine engine = new ChessEngine();
-                String boardSvg = engine.renderAnalysisBoardWithTheme(currentFEN, currentTheme);
+                String boardSvg = engine.renderAnalysisBoardWithTheme(currentFEN, currentTheme, boardFlipped);
                 runOnUiThread(() -> {
                     try {
                         SVG svg = SVG.getFromString(boardSvg);

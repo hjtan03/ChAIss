@@ -57,7 +57,7 @@ public class ChessEngine {
         return chessLogic.callAttr("render_board", fen, pySelected, pyMoves, theme, flipBoard).toString();
     }
 
-    public String renderAnalysisBoardWithTheme(String fen, String theme) {
-        return chessLogic1.callAttr("render_chess_board", fen, theme).toString();
+    public String renderAnalysisBoardWithTheme(String fen, String theme, boolean flipped) {
+        return chessLogic1.callAttr("render_chess_board", fen, theme, flipped).toString();
     }
 }

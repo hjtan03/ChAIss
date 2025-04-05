@@ -83,7 +83,7 @@ def move_piece_anywhere(fen, from_square, to_square):
 
     return board.fen()
 
-def render_chess_board(fen, theme='classic'):
+def render_chess_board(fen, theme='classic', flipped=False):
     board = chess.Board(fen)
     squares = {}
 
@@ -116,7 +116,8 @@ def render_chess_board(fen, theme='classic'):
         colors = {
             'square light': light_color,
             'square dark': dark_color
-        }
+        },
+        flipped=flipped
     )
     return svg_data
 
