@@ -313,8 +313,8 @@ public class HardActivity extends AppCompatActivity {
     }
 
     private void updateCapturedPiecesUI() {
-        capturedWhiteText.setText("White Captured: " + capturedWhitePieces.toString());
-        capturedBlackText.setText("Black Captured: " + capturedBlackPieces.toString());
+        capturedWhiteText.setText("");
+        capturedBlackText.setText("");
     }
 
     private void makeMove(String move) {
