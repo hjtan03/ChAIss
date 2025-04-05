@@ -175,7 +175,21 @@ public class AnalysisActivity extends AppCompatActivity {
     private void showInstructionsDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle("Instructions");
-        builder.setMessage("Set up the board how you want, and we will quickly evaluate the position given the score of both sides. Simply drag and drop any piece to any square. If you want to take a piece, just drag a piece on top of another to capture it. You can reset the board or add a piece if needed. In general, a positive number is better for white, while a negative score indicates a better position for black. The evaluation score indicates who has more pieces all together. The pawn structure score indicates who has the better pawn structure. The piece development score looks at the development of the bishops, knights, rooks, and queens. The king safety score indicates whose king is safer. Finally, the best move is also given for white or black when analyzed.");
+        builder.setMessage("The analysis feature allows users to set up their board however they want. The \"X's\" represent non-pawn pieces still in their original row. This promotes piece development.\n" +
+                "\n" +
+                "Drag any piece you want to move to any open square to move it. If you want to remove a piece, simply drag any piece on top of it. \n" +
+                "\n" +
+                "If you mistakenly removed a piece, you may add a piece back through the \"Add Piece\" button. If you want to start over, simply press the \"Reset Board\" Button.\n" +
+                "\n" +
+                "Our analysis feature gives the current score evaluation of the given game by scoring the pieces of both sides. A positive number is better for the white position, while a negative number is better for black. Pawns are worth 1, Knights/Bishops are worth 3, Rooks are worth 5, and Queens are worth 9.\n" +
+                "\n" +
+                "For the pawn structure score, it looks at two common weaknesses: Two pawns stacked on the same file, or any pawn with no friendly pawns on adjacent files. These weaknesses will hurt your position, and modify the score in increments of 0.5. A positive number is better for the white position, while a negative number is better for black. 0 indicates a balanced pawn structure.\n" +
+                "\n" +
+                "For the piece development score, it evaluates how many of each side’s knights and bishops have moved off the back rank into more active squares. These developed pieces are crucial for controlling space and will modify the score in increments of 1. The score is the difference between the number of developed white pieces and developed black pieces. A positive number is better for the white position, while a negative number is better for black. 0 indicates a balanced pawn structure.\n" +
+                "\n" +
+                "For the king safety score, the engine evaluates how well each king is protected. A king is considered safer when it remains on the back rank, and slightly penalized if it has moved forward. The function also checks whether there are pawns in front of the king by examining the three squares directly in front of it: front-left, front-center, and front-right. For each friendly pawn in those squares, the king earns +0.5 points, reflecting a stronger protective shield. A positive score means White’s king is better protected, while a negative score means Black’s king is safer. A score of 0 indicates that both kings are equally protected.\n" +
+                "\n" +
+                "Once you analyze the position, we also provide the next best move based on the all of our data, and who's turn it is to move.\n");
         builder.setPositiveButton("OK", (dialog, which) -> dialog.dismiss());
         builder.show();
     }
