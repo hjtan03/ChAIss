@@ -411,12 +411,20 @@ public class HardActivity extends AppCompatActivity {
                 if (selectedSquare != null && legalMoves != null) {
                     legalMovesArray = legalMoves.toArray(new String[0]);
                 }
+                String[] premove = null;
+                if (premoveManager.hasPremove()) {
+                    String premoveStr = premoveManager.getPremove();
+                    if (premoveStr != null && premoveStr.length() >= 4) {
+                        // The first two characters are the from-square, and the next two the to-square.
+                        premove = new String[] { premoveStr.substring(0, 2), premoveStr.substring(2, 4) };
+                    }
+                }
                 ChessEngine engine = new ChessEngine();
                 String boardSvg;
                 if (selectedSquare != null && legalMovesArray != null) {
-                    boardSvg = engine.renderBoardWithTheme(currentFEN, selectedSquare, legalMovesArray, currentTheme, boardFlipped);
+                    boardSvg = engine.renderBoardWithTheme(currentFEN, selectedSquare, legalMovesArray, currentTheme, boardFlipped, premove);
                 } else {
-                    boardSvg = engine.renderBoardWithTheme(currentFEN, null, null, currentTheme, boardFlipped);
+                    boardSvg = engine.renderBoardWithTheme(currentFEN, null, null, currentTheme, boardFlipped, premove);
                 }
                 runOnUiThread(() -> {
                     try {

@@ -54,7 +54,7 @@ def get_legal_moves_from_square(fen, square):
             legal_moves.append(to_square)
     return legal_moves
 
-def render_board(fen, selected_square=None, legal_moves=None, theme='classic', flip_board=False):
+def render_board(fen, selected_square=None, legal_moves=None, theme='classic', flip_board=False, premove=None):
     board = chess.Board(fen)
     squares_to_highlight = {}
     if selected_square:
@@ -66,15 +66,29 @@ def render_board(fen, selected_square=None, legal_moves=None, theme='classic', f
             sq = chess.parse_square(move_square)
             squares_to_highlight[sq] = "#f5a9a9"
 
-    light_color, dark_color = {
-        'blue': ('#DBEAF9', '#70A3D9'),
-        'green': ('#E0F0D9', '#4C8B5F'),
-    }.get(theme, ('#F3D9B2', '#B78959'))
+    if premove:
+            try:
+                premove_from = chess.parse_square(premove[0])
+                premove_to = chess.parse_square(premove[1])
+                # Use a red tint color (adjust as desired)
+                squares_to_highlight[premove_from] = "#ffcccc"
+                squares_to_highlight[premove_to] = "#ffcccc"
+            except Exception as e:
+                print("Error parsing premove squares:", e)
+
+    # Choose colors based on theme
+    if theme == 'blue':
+        light_color, dark_color = '#DBEAF9', '#70A3D9'
+    elif theme == 'green':
+        light_color, dark_color = '#E0F0D9', '#4C8B5F'
+    else:
+        light_color, dark_color = '#F3D9B2', '#B78959'
 
     svg_data = chess.svg.board(
         board,
+        size=400,
         squares=squares_to_highlight,
-        orientation=chess.BLACK if flip_board else chess.WHITE,  # ← KEY LINE
+        orientation=chess.BLACK if flip_board else chess.WHITE,
         colors={
             'square light': light_color,
             'square dark': dark_color
