@@ -319,13 +319,21 @@ public class HardActivity extends AppCompatActivity {
 
     private void makeMove(String move) {
         try {
+            char turnBefore = currentFEN.split(" ")[1].charAt(0);
             PyObject result = chessLogic.callAttr("make_move", currentFEN, move);
             List<PyObject> tuple = result.asList();
             String newFen = tuple.get(0).toString();
             String capturedSymbol = tuple.get(1).toString();
+            char turnAfter = newFen.split(" ")[1].charAt(0);
+            if (turnBefore == turnAfter) {
+                Toast.makeText(this, "Invalid move: Move did not change the turn", Toast.LENGTH_SHORT).show();
+                selectedSquare = null;
+                legalMoves = null;
+                updateBoard();
+                return;
+            }
             currentFEN = newFen;
-            Log.d("ChessApp", "After move, FEN = " + currentFEN
-                    + ", next turn = " + currentFEN.split(" ")[1]);
+            Log.d("ChessApp", "After move, FEN = " + currentFEN + ", next turn = " + turnAfter);
             if (!capturedSymbol.isEmpty()) {
                 handleCapturedPiece(capturedSymbol);
             }
@@ -337,12 +345,11 @@ public class HardActivity extends AppCompatActivity {
                 showGameOverDialog(gameResult.toString());
                 return;
             }
-            // ADDED FOR MOVE FEED: Add move to feed and auto-scroll
             String currentPlayer = (moveCounter % 2 == 1) ? "White" : "Black";
             if (moveFeedAdapter != null) {
                 MoveItem moveItem = new MoveItem(moveCounter, currentPlayer, move);
                 moveFeedAdapter.addMove(moveItem);
-                moveFeedRecyclerView.smoothScrollToPosition(moveFeedAdapter.getItemCount() - 1); // AUTO-SCROLL
+                moveFeedRecyclerView.smoothScrollToPosition(moveFeedAdapter.getItemCount() - 1);
             }
             moveCounter++;
             selectedSquare = null;
@@ -350,8 +357,7 @@ public class HardActivity extends AppCompatActivity {
             updateBoard();
             if (isBotTurn()) {
                 new Handler(Looper.getMainLooper()).postDelayed(this::makeBestAIMove, 2000);
-            }
-            else {
+            } else {
                 checkAndPlayPremove();
             }
         } catch (Exception e) {
