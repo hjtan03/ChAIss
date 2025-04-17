@@ -291,13 +291,12 @@ public class AnalysisActivity extends AppCompatActivity {
         builder.setTitle("Select Turn");
         builder.setItems(new String[]{"White to Move", "Black to Move"}, (dialog, which) -> {
             String[] fenParts = currentFEN.split(" ");
+            boolean isWhiteToMove = (which == 0);
             if (fenParts.length > 1) {
-                fenParts[1] = (which == 0) ? "w" : "b";
+                fenParts[1] = isWhiteToMove ? "w" : "b";
                 currentFEN = String.join(" ", fenParts);
             }
-
             try {
-                // ✅ Step 1: Check legality
                 String legality = chessLogic1.callAttr("validate_fen", currentFEN).toString();
                 if (!legality.equals("OK")) {
                     Toast.makeText(this, legality, Toast.LENGTH_LONG).show();
@@ -307,33 +306,31 @@ public class AnalysisActivity extends AppCompatActivity {
                     kingSafetyText.setText("King Safety Score: 0.0");
                     return;
                 }
-
-                // ✅ Step 2: Safe to evaluate
-                String eval = chessLogic1.callAttr("evaluate_position", currentFEN).toString();
-                String pawnEval = chessLogic1.callAttr("evaluate_pawn_structure", currentFEN).toString();
-                String developmentEval = chessLogic1.callAttr("evaluate_piece_development", currentFEN).toString();
-                String kingSafetyEval = chessLogic1.callAttr("evaluate_king_safety", currentFEN).toString();
-
-                analysisText.setText("Evaluation: " + eval);
-                double pawnScore = Double.parseDouble(pawnEval);
+                double eval = Double.parseDouble(chessLogic1.callAttr("evaluate_position", currentFEN).toString());
+                double pawnScore = Double.parseDouble(chessLogic1.callAttr("evaluate_pawn_structure", currentFEN).toString());
+                double devScore = Double.parseDouble(chessLogic1.callAttr("evaluate_piece_development", currentFEN).toString());
+                double kingScore = Double.parseDouble(chessLogic1.callAttr("evaluate_king_safety", currentFEN).toString());
+                if (!isWhiteToMove) {
+                    eval *= -1;
+                    pawnScore *= -1;
+                    devScore *= -1;
+                    kingScore *= -1;
+                }
+                if (eval == -0.0) eval = 0.0;
                 if (pawnScore == -0.0) pawnScore = 0.0;
-                pawnText.setText(String.format("Pawn Structure Score: %.1f", pawnScore));
-                double devScore = Double.parseDouble(developmentEval);
                 if (devScore == -0.0) devScore = 0.0;
-                developmentText.setText(String.format("Piece Development Score: %.1f", devScore));
-                double kingScore = Double.parseDouble(kingSafetyEval);
                 if (kingScore == -0.0 || Double.isInfinite(kingScore)) kingScore = 0.0;
+                analysisText.setText(String.format("Evaluation: %.1f", eval));
+                pawnText.setText(String.format("Pawn Structure Score: %.1f", pawnScore));
+                developmentText.setText(String.format("Piece Development Score: %.1f", devScore));
                 kingSafetyText.setText(String.format("King Safety Score: %.1f", kingScore));
-
                 getBestMoveFromAPI(currentFEN);
-
             } catch (Exception e) {
                 Toast.makeText(this, "Analysis error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
         builder.show();
     }
-
 
     private void getBestMoveFromAPI(String fen) {
         new Thread(() -> {
