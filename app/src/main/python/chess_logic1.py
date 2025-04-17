@@ -199,3 +199,25 @@ def evaluate_king_safety(fen):
     white_safety = king_safety(chess.WHITE)
     black_safety = king_safety(chess.BLACK)
     return black_safety - white_safety
+def validate_fen(fen):
+    try:
+        board = chess.Board(fen)
+
+        # Built-in legality check
+        if not board.is_valid():
+            return "Illegal Position"
+
+        # Check if both kings are present
+        if board.king(chess.WHITE) is None or board.king(chess.BLACK) is None:
+            return "Illegal Position: missing king"
+
+        # Pawns can't be on rank 1 or 8
+        for square, piece in board.piece_map().items():
+            if piece.piece_type == chess.PAWN:
+                rank = chess.square_rank(square)
+                if rank == 0 or rank == 7:
+                    return "Illegal Position: pawn on first or last rank"
+
+        return "OK"
+    except Exception as e:
+        return f"FEN error: {str(e)}"

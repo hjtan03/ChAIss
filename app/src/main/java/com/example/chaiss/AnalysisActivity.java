@@ -297,6 +297,18 @@ public class AnalysisActivity extends AppCompatActivity {
             }
 
             try {
+                // ✅ Step 1: Check legality
+                String legality = chessLogic1.callAttr("validate_fen", currentFEN).toString();
+                if (!legality.equals("OK")) {
+                    Toast.makeText(this, legality, Toast.LENGTH_LONG).show();
+                    analysisText.setText("Evaluation: 0.0\nBest Move:");
+                    pawnText.setText("Pawn Structure Score: 0.0");
+                    developmentText.setText("Piece Development Score: 0.0");
+                    kingSafetyText.setText("King Safety Score: 0.0");
+                    return;
+                }
+
+                // ✅ Step 2: Safe to evaluate
                 String eval = chessLogic1.callAttr("evaluate_position", currentFEN).toString();
                 String pawnEval = chessLogic1.callAttr("evaluate_pawn_structure", currentFEN).toString();
                 String developmentEval = chessLogic1.callAttr("evaluate_piece_development", currentFEN).toString();
@@ -309,7 +321,9 @@ public class AnalysisActivity extends AppCompatActivity {
                 double devScore = Double.parseDouble(developmentEval);
                 if (devScore == -0.0) devScore = 0.0;
                 developmentText.setText(String.format("Piece Development Score: %.1f", devScore));
-                kingSafetyText.setText("King Safety Score: " + kingSafetyEval);
+                double kingScore = Double.parseDouble(kingSafetyEval);
+                if (kingScore == -0.0 || Double.isInfinite(kingScore)) kingScore = 0.0;
+                kingSafetyText.setText(String.format("King Safety Score: %.1f", kingScore));
 
                 getBestMoveFromAPI(currentFEN);
 
@@ -319,6 +333,7 @@ public class AnalysisActivity extends AppCompatActivity {
         });
         builder.show();
     }
+
 
     private void getBestMoveFromAPI(String fen) {
         new Thread(() -> {
