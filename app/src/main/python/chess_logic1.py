@@ -178,7 +178,7 @@ def evaluate_king_safety(fen):
     def king_safety(color):
         king_square = board.king(color)
         if king_square is None:
-            return float('inf')
+            return float('0.0')
         file = chess.square_file(king_square)
         rank = chess.square_rank(king_square)
         score = 0

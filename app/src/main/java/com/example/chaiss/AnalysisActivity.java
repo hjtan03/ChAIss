@@ -303,8 +303,12 @@ public class AnalysisActivity extends AppCompatActivity {
                 String kingSafetyEval = chessLogic1.callAttr("evaluate_king_safety", currentFEN).toString();
 
                 analysisText.setText("Evaluation: " + eval);
-                pawnText.setText("Pawn Structure Score: " + pawnEval);
-                developmentText.setText("Piece Development Score: " + developmentEval);
+                double pawnScore = Double.parseDouble(pawnEval);
+                if (pawnScore == -0.0) pawnScore = 0.0;
+                pawnText.setText(String.format("Pawn Structure Score: %.1f", pawnScore));
+                double devScore = Double.parseDouble(developmentEval);
+                if (devScore == -0.0) devScore = 0.0;
+                developmentText.setText(String.format("Piece Development Score: %.1f", devScore));
                 kingSafetyText.setText("King Safety Score: " + kingSafetyEval);
 
                 getBestMoveFromAPI(currentFEN);
@@ -324,17 +328,22 @@ public class AnalysisActivity extends AppCompatActivity {
                 requestData.put("variants", 1);
                 requestData.put("depth", 12);
                 requestData.put("maxThinkingTime", 50);
+
                 URL url = new URL("https://chess-api.com/v1");
                 HttpURLConnection connection = (HttpURLConnection) url.openConnection();
                 connection.setRequestMethod("POST");
                 connection.setDoOutput(true);
                 connection.setRequestProperty("Content-Type", "application/json");
                 connection.getOutputStream().write(requestData.toString().getBytes("UTF-8"));
+
                 int responseCode = connection.getResponseCode();
                 if (responseCode != HttpURLConnection.HTTP_OK) {
-                    runOnUiThread(() -> Toast.makeText(this, "Error: API returned " + responseCode, Toast.LENGTH_LONG).show());
+                    runOnUiThread(() ->
+                            Toast.makeText(this, "Illegal Position", Toast.LENGTH_LONG).show()
+                    );
                     return;
                 }
+
                 BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream()));
                 StringBuilder response = new StringBuilder();
                 String line;
@@ -342,19 +351,33 @@ public class AnalysisActivity extends AppCompatActivity {
                     response.append(line);
                 }
                 reader.close();
+
                 JSONObject jsonResponse = new JSONObject(response.toString());
+
+                // Check for valid move
                 if (jsonResponse.has("move")) {
                     String bestMove = jsonResponse.getString("move");
+                    if (bestMove == null || bestMove.trim().isEmpty()) {
+                        runOnUiThread(() ->
+                                Toast.makeText(this, "Illegal Position", Toast.LENGTH_LONG).show()
+                        );
+                        return;
+                    }
 
                     runOnUiThread(() -> {
                         Toast.makeText(this, "Best move: " + bestMove, Toast.LENGTH_LONG).show();
                         analysisText.append("\nBest Move: " + bestMove);
                     });
                 } else {
-                    runOnUiThread(() -> Toast.makeText(this, "No valid moves found", Toast.LENGTH_LONG).show());
+                    runOnUiThread(() ->
+                            Toast.makeText(this, "Illegal Position", Toast.LENGTH_LONG).show()
+                    );
                 }
+
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, "API Error: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() ->
+                        Toast.makeText(this, "Illegal Position", Toast.LENGTH_LONG).show()
+                );
                 e.printStackTrace();
             }
         }).start();
