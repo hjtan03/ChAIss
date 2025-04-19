@@ -203,25 +203,28 @@ public class AnalysisActivity extends AppCompatActivity {
 
     private void addPieceToBoard(String square, String piece) {
         try {
-            // Call the Python function to add the piece
             PyObject result = chessLogic1.callAttr("add_piece", currentFEN, square, piece);
-            String newFEN = result.toString();
 
-            // Check if the FEN has been updated (piece was added)
+            // Assuming result is a Python tuple (new_fen, message)
+            PyObject newFENObj = result.asList().get(0);
+            PyObject messageObj = result.asList().get(1);
+
+            String newFEN = newFENObj.toString();
+            String message = messageObj.toString();
+
             if (!newFEN.equals(currentFEN)) {
-                currentFEN = newFEN; // Update the current FEN
-                updateBoard(); // Refresh the board with the new FEN
-                Toast.makeText(this, "Added " + piece + " to " + square, Toast.LENGTH_SHORT).show();
-            } else {
-                // If the FEN is the same, that means adding the piece failed (e.g., king is duplicated)
-                String kingColor = piece.equals("K") ? "White" : "Black";
-                Toast.makeText(this, "Cannot add another " + kingColor + " King!", Toast.LENGTH_SHORT).show();
+                currentFEN = newFEN;
+                updateBoard();
             }
+
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+
         } catch (Exception e) {
-            // Error handling
             Toast.makeText(this, "Error adding piece: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
+
+
 
 
     private void showInstructionsDialog() {

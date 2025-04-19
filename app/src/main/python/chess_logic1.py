@@ -46,33 +46,26 @@ def add_piece(fen, square, piece):
     }
 
     if piece not in piece_map:
-        print(f"Invalid piece: {piece}")
-        return fen
+        return fen, f"Invalid piece: {piece}"
 
     color = chess.WHITE if piece.isupper() else chess.BLACK
-    print(f"Adding piece {piece} ({'White' if color == chess.WHITE else 'Black'}) at {square}")
 
     try:
         square_idx = chess.parse_square(square)
-        print(f"Parsed square: {square_idx}")
     except ValueError:
-        print(f"Invalid square: {square}")
-        return fen
+        return fen, f"Invalid square: {square}"
 
     if board.piece_at(square_idx) is not None:
-        print(f"Square {square} is already occupied!")
-        return fen
+        return fen, f"Cannot add piece, square {square} is occupied!"
 
     if piece.upper() == 'K':
         kings = [s for s, p in board.piece_map().items() if p.piece_type == chess.KING and p.color == color]
         if kings:
-            print(f"Cannot add another {'White' if color == chess.WHITE else 'Black'} King!")
-            return fen
+            return fen, f"Cannot add another {'White' if color == chess.WHITE else 'Black'} King!"
 
     board.set_piece_at(square_idx, chess.Piece(piece_map[piece], color))
-    print(f"Board state after adding piece: {board.fen()}")
+    return board.fen(), f"Added {piece} to {square}"
 
-    return board.fen()
 
 def piece_value(piece):
     values = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5, chess.QUEEN: 9}
