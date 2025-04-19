@@ -91,6 +91,10 @@ public class AnalysisActivity extends AppCompatActivity {
             Toast.makeText(this, "Board Reset", Toast.LENGTH_SHORT).show();
         });
 
+        Button deletePieceButton = findViewById(R.id.delete_piece_button);
+        deletePieceButton.setOnClickListener(v -> showDeletePieceDialog());
+
+
         // ✅ Settings button functionality
         ImageButton settingsButton = findViewById(R.id.imageButton2);
         settingsButton.setOnClickListener(v -> {
@@ -107,6 +111,37 @@ public class AnalysisActivity extends AppCompatActivity {
             }
         });
 
+    }
+    private void showDeletePieceDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Delete Piece");
+
+        final EditText input = new EditText(this);
+        input.setHint("Enter square (e.g., e4)");
+        builder.setView(input);
+
+        builder.setPositiveButton("Delete", (dialog, which) -> {
+            String square = input.getText().toString().trim().toLowerCase();
+
+            if (!square.matches("^[a-h][1-8]$")) {
+                Toast.makeText(this, "Invalid square. Use format like e4.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            try {
+                PyObject result = chessLogic1.callAttr("delete_piece", currentFEN, square);
+                currentFEN = result.toString();
+                updateBoard();
+                Toast.makeText(this, "Piece deleted at " + square, Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "Error deleting piece.", Toast.LENGTH_SHORT).show();
+                e.printStackTrace();
+            }
+        });
+
+        builder.setNegativeButton("Cancel", (dialog, which) -> dialog.cancel());
+
+        builder.show();
     }
 
     private void showPieceSelectionDialog() {

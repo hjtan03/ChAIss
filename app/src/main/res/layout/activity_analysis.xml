@@ -123,12 +123,13 @@
         android:id="@+id/info_button"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:layout_margin="9dp"
+        android:layout_marginTop="1dp"
+        android:layout_marginEnd="1dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="Info Button"
         android:src="@android:drawable/ic_menu_info_details"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toTopOf="@id/chess_board"
+        app:layout_constraintEnd_toEndOf="parent" />
 
     <Button
         android:id="@+id/reset_button"
@@ -152,16 +153,14 @@
 
     <ImageButton
         android:id="@+id/imageButton2"
-        android:layout_width="63dp"
-        android:layout_height="61dp"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="93dp"
-        android:layout_marginBottom="16dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_margin="9dp"
         android:background="#852221"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/add_piece_button"
-        app:layout_constraintStart_toStartOf="parent"
-        app:srcCompat="@drawable/settingsbutton__1_" />
+        android:contentDescription="Settings Button"
+        android:src="@drawable/settingsbutton__1_"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 
     <Button
         android:id="@+id/flip_button"
@@ -174,5 +173,14 @@
         app:layout_constraintEnd_toEndOf="parent"
         android:layout_margin="8dp"/>
 
+    <Button
+        android:id="@+id/delete_piece_button"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Delete Piece"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/add_piece_button"
+        android:layout_marginBottom="16dp"
+        android:layout_marginEnd="16dp"/>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

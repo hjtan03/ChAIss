@@ -10,6 +10,28 @@ def evaluate_position(fen):
     score = sum(piece_value(piece) for piece in board.piece_map().values())
     return score
 
+def delete_piece(fen, square):
+    import chess
+
+    board = chess.Board(fen)
+
+    try:
+        square_idx = chess.parse_square(square)
+    except ValueError:
+        print(f"Invalid square: {square}")
+        return fen
+
+    piece = board.piece_at(square_idx)
+    if piece is None:
+        print(f"No piece found at {square}. Nothing to delete.")
+        return fen
+
+    print(f"Deleting piece {piece.symbol()} from {square}")
+    board.remove_piece_at(square_idx)
+
+    print(f"Board state after deletion: {board.fen()}")
+    return board.fen()
+
 
 def add_piece(fen, square, piece):
     board = chess.Board(fen)
