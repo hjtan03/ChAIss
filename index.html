@@ -5,23 +5,46 @@
     <title>CHAISS - Chess AI App</title>
     <style>
         body {
-          font-family: Arial, sans-serif;
+          font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
           text-align: center;
           padding: 50px;
-          background-color: #f0f0f0;
+          background: linear-gradient(to right, #f0f0f0, #ffffff);
+          color: #333;
         }
         h1 {
-          color: #333;
+          font-size: 48px;
+          margin-bottom: 10px;
         }
         p {
           font-size: 18px;
-          max-width: 600px;
-          margin: 0 auto;
+          max-width: 700px;
+          margin: 20px auto;
+        }
+        .feature {
+          background-color: #fff;
+          border-radius: 12px;
+          padding: 30px;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+          margin: 40px auto;
+          max-width: 800px;
+        }
+        .challenge {
+          font-size: 24px;
+          color: #333;
+          font-weight: bold;
+          margin-top: 30px;
         }
     </style>
 </head>
 <body>
 <h1>Welcome to CHAISS</h1>
 <p>Built for CSCE 490/492.</p>
+
+<div class="feature">
+    <h2>Play Against Our AI Bot</h2>
+    <p>We offer difficulties between <strong>Easy</strong>, <strong>Medium</strong>, and <strong>Hard</strong> AI opponents.</p>
+    <p>Each bot is designed with powerful algorithms, and our hardest bot even uses a chess engine with stockfish capabilities.</p>
+    <p class="challenge">Come try and beat our hardest AI Bot!</p>
+</div>
 </body>
 </html>
