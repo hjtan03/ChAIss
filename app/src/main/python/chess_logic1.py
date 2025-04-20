@@ -236,3 +236,7 @@ def validate_fen(fen):
         return "OK"
     except Exception as e:
         return f"FEN error: {str(e)}"
+def is_legal_move(fen, from_square, to_square):
+    board = chess.Board(fen)
+    move = chess.Move.from_uci(from_square + to_square)
+    return move in board.legal_moves

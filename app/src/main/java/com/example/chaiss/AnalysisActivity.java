@@ -39,6 +39,7 @@ public class AnalysisActivity extends AppCompatActivity {
     private boolean isDragging = false;
     private boolean isLocked = false;
     private boolean boardFlipped = false;
+    private boolean isFreeMoveMode = true;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -94,8 +95,6 @@ public class AnalysisActivity extends AppCompatActivity {
         Button deletePieceButton = findViewById(R.id.delete_piece_button);
         deletePieceButton.setOnClickListener(v -> showDeletePieceDialog());
 
-
-        // ✅ Settings button functionality
         ImageButton settingsButton = findViewById(R.id.imageButton2);
         settingsButton.setOnClickListener(v -> {
             Intent intent = new Intent(AnalysisActivity.this, SettingsActivity.class);
@@ -103,15 +102,21 @@ public class AnalysisActivity extends AppCompatActivity {
         });
 
         Button flipButton = findViewById(R.id.flip_button);
-        flipButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                boardFlipped = !boardFlipped;
-                updateBoard();
-            }
+        flipButton.setOnClickListener(v -> {
+            boardFlipped = !boardFlipped;
+            updateBoard();
         });
 
+        // 🔁 NEW: Toggle between legal/free move mode
+        Button toggleModeButton = findViewById(R.id.toggle_mode_button);
+        toggleModeButton.setOnClickListener(v -> {
+            isFreeMoveMode = !isFreeMoveMode;
+            String mode = isFreeMoveMode ? "Free Move Mode" : "Legal Move Mode";
+            toggleModeButton.setText(mode);
+            Toast.makeText(this, "Switched to " + mode, Toast.LENGTH_SHORT).show();
+        });
     }
+
     private void showDeletePieceDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle("Delete Piece");
@@ -269,11 +274,26 @@ public class AnalysisActivity extends AppCompatActivity {
                 if (isDragging && selectedSquare != null && square != null && !selectedSquare.equals(square)) {
                     Log.d("ChessApp", "Moving piece: " + selectedSquare + " -> " + square);
                     try {
-                        PyObject result = chessLogic1.callAttr("move_piece_anywhere", currentFEN, selectedSquare, square);
-                        currentFEN = result.toString();
-                        updateBoard();
+                        if (isFreeMoveMode) {
+                            // Free move mode: allow dragging any piece anywhere
+                            PyObject result = chessLogic1.callAttr("move_piece_anywhere", currentFEN, selectedSquare, square);
+                            currentFEN = result.toString();
+                            updateBoard();
+                        } else {
+                            // Legal move mode: only allow legal moves
+                            PyObject isLegal = chessLogic1.callAttr("is_legal_move", currentFEN, selectedSquare, square);
+                            if (isLegal.toBoolean()) {
+                                String moveUci = selectedSquare + square;
+                                PyObject result = chessLogic1.callAttr("make_move", currentFEN, moveUci);
+                                currentFEN = result.toString();
+                                updateBoard();
+                            } else {
+                                Toast.makeText(this, "Illegal move!", Toast.LENGTH_SHORT).show();
+                            }
+                        }
                     } catch (Exception e) {
                         Toast.makeText(this, "Move error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                        e.printStackTrace();
                     }
                 }
                 selectedSquare = null;
@@ -281,6 +301,7 @@ public class AnalysisActivity extends AppCompatActivity {
                 break;
         }
     }
+
 
     private String getSquareFromTouch(float x, float y) {
         int boardSize = chessBoardImage.getWidth();
