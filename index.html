@@ -41,10 +41,37 @@
 <p>Built for CSCE 490/492.</p>
 
 <div class="feature">
+    <h2>Introduction</h2>
+    <p>CHAISS is a streamlined, intelligent chess app built for players of all levels — from casual learners to seasoned strategists. Designed with simplicity and power in mind, CHAISS offers two core features to help users play smarter, think deeper, and enjoy the game of chess anytime, anywhere.</p>
+    <p>In <strong>Play Mode</strong>, users can challenge an AI opponent across three difficulty levels. The <strong>Easy</strong> bot is perfect for beginners learning the basics, while the <strong>Medium</strong> bot introduces more thoughtful gameplay. For those seeking the ultimate test, the <strong>Hard</strong> bot provides a nearly unbeatable challenge, pushing users to their limits and refining their tactics through repetition and resilience.</p>
+    <p>In <strong>Analysis Mode</strong>, players can input any position using a FEN string and receive the best recommended move. This mode uses a backend API to evaluate positions, allowing users to explore complex board states, test ideas, and sharpen their understanding of strategy — all without needing a physical board.</p>
+    <p>With a clean interface and a focus on learning and growth, CHAISS brings classic chess into a modern, accessible experience.</p>
+</div>
+
+<div class="feature">
     <h2>Play Against Our AI Bot</h2>
     <p>We offer difficulties between <strong>Easy</strong>, <strong>Medium</strong>, and <strong>Hard</strong> AI opponents.</p>
     <p>Each bot is designed with powerful algorithms, and our hardest bot even uses a chess engine with stockfish capabilities.</p>
     <p class="challenge">Come try and beat our hardest AI Bot!</p>
+</div>
+
+<div class="feature">
+    <h2>Analyze Any Chess Position</h2>
+    <p>Our advanced <strong>Analysis Mode</strong> is designed to give players deep insights into any chess position. Whether you’re trying to evaluate a complex midgame, review your mistakes, or study tactical ideas, this mode equips you with the tools to understand the board like a grandmaster.</p>
+    
+    <p>Simply build your own position on the board, and CHAISS will generate a full analysis based on multiple factors:</p>
+    
+    <ul style="text-align:left; max-width: 700px; margin: 0 auto; font-size: 18px;">
+        <li>♟ <strong>Evaluation Score:</strong> A numerical value indicating which side is better, and by how much — positive for White, negative for Black.</li>
+        <li>♟ <strong>Best Move Suggestion:</strong> The most optimal next move for the player to move, calculated using a backend engine.</li>
+        <li>♟ <strong>Pawn Structure Score:</strong> Identifies weaknesses such as doubled pawns or isolated pawns and adjusts the evaluation accordingly.</li>
+        <li>♟ <strong>Piece Development:</strong> Assesses whether each side’s minor pieces (bishops and knights) have moved off the back rank and are actively placed.</li>
+        <li>♟ <strong>King Safety:</strong> Evaluates how well each king is protected by nearby pawns and whether it remains in a safe position.</li>
+        <li>♟ <strong>Legality Detection:</strong> Alerts the user if the position violates core chess rules (e.g., missing king, illegal pawn placement, etc.).</li>
+        <li>♟ <strong>Custom Setup:</strong> Drag and drop pieces, delete pieces, flip the board, or lock it to prevent accidental changes.</li>
+    </ul>
+
+    <p>Whether you're analyzing your own games, creating puzzles, or testing hypothetical positions, this mode empowers you to think critically and improve faster.</p>
 </div>
 </body>
 </html>
