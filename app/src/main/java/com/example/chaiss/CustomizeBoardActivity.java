@@ -36,22 +36,40 @@ public class CustomizeBoardActivity extends AppCompatActivity {
             // Returns to Settings
             finish();
         });
-        // Default preview
-        imageViewPreview.setImageResource(R.drawable.preview_classic);
-        // Listen for changes in the radio group
+
+        // Load saved theme and check correct radio button + preview
+        SharedPreferences prefs = getSharedPreferences("AppSettings", Context.MODE_PRIVATE);
+        String savedTheme = prefs.getString("boardTheme", "classic");
+
+        switch (savedTheme) {
+            case "blue":
+                radioThemeBlue.setChecked(true);
+                imageViewPreview.setImageResource(R.drawable.preview_blue);
+                break;
+            case "green":
+                radioThemeGreen.setChecked(true);
+                imageViewPreview.setImageResource(R.drawable.preview_green);
+                break;
+            case "classic":
+            default:
+                radioThemeClassic.setChecked(true);
+                imageViewPreview.setImageResource(R.drawable.preview_classic);
+                break;
+        }
+
+        // Update preview when selection changes
         radioGroupThemes.setOnCheckedChangeListener((group, checkedId) -> {
             if (checkedId == R.id.radioThemeClassic) {
                 imageViewPreview.setImageResource(R.drawable.preview_classic);
             } else if (checkedId == R.id.radioThemeBlue) {
                 imageViewPreview.setImageResource(R.drawable.preview_blue);
             } else if (checkedId == R.id.radioThemeGreen) {
-                    imageViewPreview.setImageResource(R.drawable.preview_green);
+                imageViewPreview.setImageResource(R.drawable.preview_green);
             }
         });
 
-        // Save button click
+        // Save button logic
         btnSaveTheme.setOnClickListener(view -> {
-            // Determine which theme is selected
             int checkedId = radioGroupThemes.getCheckedRadioButtonId();
             String chosenTheme;
             if (checkedId == R.id.radioThemeBlue) {
@@ -62,8 +80,6 @@ public class CustomizeBoardActivity extends AppCompatActivity {
                 chosenTheme = "classic";
             }
 
-            // Save to SharedPreferences
-            SharedPreferences prefs = getSharedPreferences("AppSettings", Context.MODE_PRIVATE);
             SharedPreferences.Editor editor = prefs.edit();
             editor.putString("boardTheme", chosenTheme);
             editor.apply();
