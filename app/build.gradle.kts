@@ -60,10 +60,12 @@ dependencies {
     androidTestImplementation(libs.espresso.core)
     implementation("com.squareup.okhttp3:okhttp:4.9.3")
     implementation("com.caverock:androidsvg:1.4")
-    implementation ("com.google.android.material:material:<1.9.0>")
+    implementation ("com.google.android.material:material:1.9.0")
 
     androidTestImplementation("androidx.test:runner:1.4.0")
     androidTestImplementation("androidx.test:rules:1.4.0")
+    androidTestImplementation("androidx.test.espresso:espresso-intents:3.5.1")
+
     // CameraX Dependencies for camera usage
     implementation("androidx.camera:camera-core:1.3.0")
     implementation("androidx.camera:camera-camera2:1.3.0")
