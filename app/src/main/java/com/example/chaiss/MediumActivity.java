@@ -34,6 +34,9 @@ import java.util.List;
 import java.util.Random;
 import java.util.Map;
 import java.util.HashMap;
+import androidx.core.content.res.ResourcesCompat;
+import android.graphics.Typeface;
+import android.graphics.Color;
 
 
 public class MediumActivity extends AppCompatActivity {
@@ -170,13 +173,50 @@ public class MediumActivity extends AppCompatActivity {
     }
 
     private void showGameOverDialog(String result) {
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Game Over")
                 .setMessage("The game is over. " + result + "\nWould you like to rematch?")
-                .setPositiveButton("Rematch", (dialog, which) -> startRematch())
-                .setNegativeButton("Exit", (dialog, which) -> finish())
-                .show();
+                .setPositiveButton("Rematch", (dialogInterface, which) -> startRematch())
+                .setNegativeButton("Exit", (dialogInterface, which) -> finish())
+                .create();
+
+        dialog.setOnShowListener(dialogInterface -> {
+            Typeface jotiFont = ResourcesCompat.getFont(this, R.font.joti_one);
+
+            // Set background color
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.black);
+
+            // Title font + color
+            int titleId = getResources().getIdentifier("alertTitle", "id", "android");
+            TextView title = dialog.findViewById(titleId);
+            if (title != null) {
+                title.setTextColor(Color.WHITE);
+                title.setTypeface(jotiFont);
+            }
+
+            // Message font + color
+            TextView message = dialog.findViewById(android.R.id.message);
+            if (message != null) {
+                message.setTextColor(Color.WHITE);
+                message.setTypeface(jotiFont);
+            }
+
+            // Button font + color
+            Button positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            Button negativeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+            if (positiveButton != null) {
+                positiveButton.setTextColor(Color.WHITE);
+                positiveButton.setTypeface(jotiFont);
+            }
+            if (negativeButton != null) {
+                negativeButton.setTextColor(Color.WHITE);
+                negativeButton.setTypeface(jotiFont);
+            }
+        });
+
+        dialog.show();
     }
+
 
     private void startRematch() {
         currentFEN = chessLogic.callAttr("create_board").toString();
@@ -491,23 +531,60 @@ public class MediumActivity extends AppCompatActivity {
     }
 
     private void showColorSelectionDialog() {
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Choose Your Color")
                 .setMessage("Do you want to play as White or Black?")
-                .setPositiveButton("White", (dialog, which) -> {
+                .setPositiveButton("White", (dialogInterface, which) -> {
                     userIsWhite = true;
                     boardFlipped = false;
                     startGame();
                 })
-                .setNegativeButton("Black", (dialog, which) -> {
+                .setNegativeButton("Black", (dialogInterface, which) -> {
                     userIsWhite = false;
                     boardFlipped = true;
                     startGame();
                     new Handler(Looper.getMainLooper()).postDelayed(this::makeMediumAIMove, 2000);
                 })
                 .setCancelable(false)
-                .show();
+                .create();
+
+        dialog.setOnShowListener(dialogInterface -> {
+            Typeface jotiFont = ResourcesCompat.getFont(this, R.font.joti_one);
+
+            // Set background color
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.black);
+
+            // Title font + color
+            int titleId = getResources().getIdentifier("alertTitle", "id", "android");
+            TextView title = dialog.findViewById(titleId);
+            if (title != null) {
+                title.setTextColor(Color.WHITE);
+                title.setTypeface(jotiFont);
+            }
+
+            // Message font + color
+            TextView message = dialog.findViewById(android.R.id.message);
+            if (message != null) {
+                message.setTextColor(Color.WHITE);
+                message.setTypeface(jotiFont);
+            }
+
+            // Button font + color
+            Button positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            Button negativeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+            if (positiveButton != null) {
+                positiveButton.setTextColor(Color.WHITE);
+                positiveButton.setTypeface(jotiFont);
+            }
+            if (negativeButton != null) {
+                negativeButton.setTextColor(Color.WHITE);
+                negativeButton.setTypeface(jotiFont);
+            }
+        });
+
+        dialog.show();
     }
+
 
     private void startGame() {
         currentFEN = chessLogic.callAttr("create_board").toString();
