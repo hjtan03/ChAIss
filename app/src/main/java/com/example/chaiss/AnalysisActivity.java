@@ -98,8 +98,10 @@ public class AnalysisActivity extends AppCompatActivity {
         ImageButton settingsButton = findViewById(R.id.imageButton2);
         settingsButton.setOnClickListener(v -> {
             Intent intent = new Intent(AnalysisActivity.this, SettingsActivity.class);
-            startActivity(intent);
+            intent.putExtra("fen", currentFEN);
+            startActivityForResult(intent, 1); // requestCode = 1
         });
+
 
         Button flipButton = findViewById(R.id.flip_button);
         flipButton.setOnClickListener(v -> {
@@ -115,6 +117,16 @@ public class AnalysisActivity extends AppCompatActivity {
             toggleModeButton.setText(mode);
             Toast.makeText(this, "Switched to " + mode, Toast.LENGTH_SHORT).show();
         });
+    }
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 1 && resultCode == RESULT_OK) {
+            if (data != null && data.hasExtra("fen")) {
+                currentFEN = data.getStringExtra("fen");
+                updateBoard();
+            }
+        }
     }
 
     private void showDeletePieceDialog() {
