@@ -236,12 +236,19 @@ public class PlayActivity extends AppCompatActivity {
                 selectedSquare = square;
                 Toast.makeText(this, "Premove: selected " + selectedSquare, Toast.LENGTH_SHORT).show();
             } else {
-                String premove = selectedSquare + square;
-                premoveManager.setPremove(selectedSquare, square);
-                Toast.makeText(this, "Premove set: " + premove, Toast.LENGTH_SHORT).show();
-                selectedSquare = null;
-                legalMoves = null;
-                updateBoard();
+                if (selectedSquare.equals(square)) {
+                    selectedSquare = null;
+                    premoveManager.clearPremove();
+                    Toast.makeText(this, "Premove canceled", Toast.LENGTH_SHORT).show();
+                    updateBoard();
+                } else {
+                    String premove = selectedSquare + square;
+                    premoveManager.setPremove(selectedSquare, square);
+                    Toast.makeText(this, "Premove set: " + premove, Toast.LENGTH_SHORT).show();
+                    selectedSquare = null;
+                    legalMoves = null;
+                    updateBoard();
+                }
             }
             return;
         }
@@ -472,6 +479,7 @@ public class PlayActivity extends AppCompatActivity {
             } else {
                 Toast.makeText(this,"Premove discarded",Toast.LENGTH_SHORT).show();
                 premoveManager.clearPremove();
+                updateBoard();
             }
         } catch (Exception e) {
             Toast.makeText(this,"Premove error",Toast.LENGTH_SHORT).show();
