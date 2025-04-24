@@ -1,24 +1,30 @@
 package com.example.chaiss;
 
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.PictureDrawable;
 import android.media.AudioAttributes;
 import android.media.SoundPool;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.LinearLayout;
+
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import android.content.SharedPreferences;
-
-import androidx.recyclerview.widget.LinearLayoutManager; // ADDED FOR MOVE FEED
-import androidx.recyclerview.widget.RecyclerView;         // ADDED FOR MOVE FEED
+import androidx.core.content.res.ResourcesCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.caverock.androidsvg.PreserveAspectRatio;
 import com.caverock.androidsvg.SVG;
@@ -26,19 +32,14 @@ import com.caverock.androidsvg.SVGParseException;
 import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
-import android.os.Handler;
-import android.os.Looper;
+
+import android.content.SharedPreferences;
+
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 import java.util.Map;
 import java.util.HashMap;
-import android.graphics.Color;
-import androidx.core.content.res.ResourcesCompat;
-import android.graphics.Typeface;
-
-
-
+import java.util.Random;
 
 public class PlayActivity extends AppCompatActivity {
     private boolean userIsWhite;
@@ -48,40 +49,32 @@ public class PlayActivity extends AppCompatActivity {
     private ImageView chessBoardImage;
     private String selectedSquare = null;
     private List<String> legalMoves = null;
-
     private View overlayContainer;
     private View overlayMenu;
-
     private SoundPool soundPool;
     private int moveSoundId;
     private boolean isSoundEnabled;
-
-    // ADDED FOR MOVE FEED
     private RecyclerView moveFeedRecyclerView;
     private MoveFeedAdapter moveFeedAdapter;
     private List<MoveItem> moveFeedList;
     private int moveCounter = 1;
-
-    private TextView capturedWhiteText, capturedBlackText; // new UI references
+    private TextView capturedWhiteText, capturedBlackText;
     private List<String> capturedWhitePieces = new ArrayList<>();
     private List<String> capturedBlackPieces = new ArrayList<>();
     private LinearLayout whiteCapturesLayout;
     private LinearLayout blackCapturesLayout;
     private PremoveManager premoveManager = new PremoveManager();
     private boolean boardFlipped = false;
-
+    private boolean gameOver = false;
 
     private static final Map<String, Integer> PIECE_IMAGES = new HashMap<>();
     static {
-        // White pieces
         PIECE_IMAGES.put("P", R.drawable.wpawn);
         PIECE_IMAGES.put("R", R.drawable.wrook);
         PIECE_IMAGES.put("N", R.drawable.wknight);
         PIECE_IMAGES.put("B", R.drawable.wbishop);
         PIECE_IMAGES.put("Q", R.drawable.wqueen);
         PIECE_IMAGES.put("K", R.drawable.wking);
-
-        // Black pieces
         PIECE_IMAGES.put("p", R.drawable.bpawn);
         PIECE_IMAGES.put("r", R.drawable.brook);
         PIECE_IMAGES.put("n", R.drawable.bknight);
@@ -95,7 +88,6 @@ public class PlayActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_play);
 
-        // Load sound setting
         SharedPreferences prefs = getSharedPreferences("AppSettings", MODE_PRIVATE);
         isSoundEnabled = prefs.getBoolean("soundEnabled", true);
 
@@ -107,14 +99,12 @@ public class PlayActivity extends AppCompatActivity {
 
         capturedWhiteText = findViewById(R.id.capturedWhiteText);
         capturedBlackText = findViewById(R.id.capturedBlackText);
-
         whiteCapturesLayout = findViewById(R.id.whiteCapturesLayout);
         blackCapturesLayout = findViewById(R.id.blackCapturesLayout);
 
         chessBoardImage = findViewById(R.id.chess_board);
         ImageView backArrow = findViewById(R.id.back_arrow);
 
-        // Initialize SoundPool
         AudioAttributes audioAttributes = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_GAME)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -124,7 +114,6 @@ public class PlayActivity extends AppCompatActivity {
                 .setMaxStreams(1)
                 .setAudioAttributes(audioAttributes)
                 .build();
-
         moveSoundId = soundPool.load(this, R.raw.piece_move, 1);
 
         backArrow.setOnClickListener(v -> finish());
@@ -142,7 +131,6 @@ public class PlayActivity extends AppCompatActivity {
 
         overlayContainer = findViewById(R.id.overlay_container);
         overlayMenu = findViewById(R.id.overlay_menu);
-
         Button btnSettings = findViewById(R.id.btn_settings);
         Button btnMainMenu = findViewById(R.id.btn_main_menu);
         ImageView optionsButton = findViewById(R.id.options_button);
@@ -170,7 +158,6 @@ public class PlayActivity extends AppCompatActivity {
             finish();
         });
 
-        // ADDED FOR MOVE FEED: Initialize RecyclerView and Adapter
         moveFeedRecyclerView = findViewById(R.id.move_feed_recycler_view);
         moveFeedList = new ArrayList<>();
         moveFeedAdapter = new MoveFeedAdapter(moveFeedList);
@@ -181,76 +168,70 @@ public class PlayActivity extends AppCompatActivity {
     }
 
     private void showGameOverDialog(String result) {
+        gameOver = true;
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Game Over")
                 .setMessage("The game is over. " + result + "\nWould you like to rematch?")
-                .setPositiveButton("Rematch", (dialogInterface, which) -> startRematch())
-                .setNegativeButton("Exit", (dialogInterface, which) -> finish())
+                .setPositiveButton("Rematch", (d, w) -> startRematch())
+                .setNegativeButton("Exit", null)
                 .create();
 
-        dialog.setOnShowListener(dialogInterface -> {
-            Typeface jotiFont = ResourcesCompat.getFont(this, R.font.joti_one);
+        dialog.setOnShowListener(dlg -> {
+            Typeface font = ResourcesCompat.getFont(this, R.font.joti_one);
+            Window win = dialog.getWindow();
+            if (win != null) {
+                win.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+                win.setBackgroundDrawableResource(android.R.color.black);
+            }
 
-
-            dialog.getWindow().setBackgroundDrawableResource(android.R.color.black);
-
-
-            int titleId = getResources().getIdentifier("alertTitle", "id", "android");
-            TextView title = dialog.findViewById(titleId);
+            TextView title = dialog.findViewById(
+                    getResources().getIdentifier("alertTitle", "id", "android"));
             if (title != null) {
                 title.setTextColor(Color.WHITE);
-                title.setTypeface(jotiFont);
+                title.setTypeface(font);
+            }
+            TextView msg = dialog.findViewById(android.R.id.message);
+            if (msg != null) {
+                msg.setTextColor(Color.WHITE);
+                msg.setTypeface(font);
             }
 
+            Button positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            Button negative = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
 
-            TextView message = dialog.findViewById(android.R.id.message);
-            if (message != null) {
-                message.setTextColor(Color.WHITE);
-                message.setTypeface(jotiFont);
+            if (positive != null) {
+                positive.setTextColor(Color.WHITE);
+                positive.setTypeface(font);
             }
-
-
-            Button positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            Button negativeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
-            if (positiveButton != null) {
-                positiveButton.setTextColor(Color.WHITE);
-                positiveButton.setTypeface(jotiFont);
-            }
-            if (negativeButton != null) {
-                negativeButton.setTextColor(Color.WHITE);
-                negativeButton.setTypeface(jotiFont);
+            if (negative != null) {
+                negative.setTextColor(Color.WHITE);
+                negative.setTypeface(font);
+                negative.setOnClickListener(v -> dialog.dismiss());
             }
         });
-
         dialog.show();
     }
 
-
-
     private void startRematch() {
+        gameOver = false;
         currentFEN = chessLogic.callAttr("create_board").toString();
         selectedSquare = null;
         legalMoves = null;
         updateBoard();
-        // ADDED FOR MOVE FEED: Clear move list and reset move counter
         if (moveFeedAdapter != null) {
             moveFeedAdapter.clearMoves();
         }
         moveCounter = 1;
-
         capturedWhitePieces.clear();
         capturedBlackPieces.clear();
         updateCapturedPiecesUI();
     }
 
-
     private void handleTouch(float x, float y) {
+        if (gameOver) return;
         String square = getSquareFromTouch(x, y);
-        if (square == null) {
-            return;
-        }
+        if (square == null) return;
         if (isBotTurn()) {
-            // Let the user input a premove
             if (selectedSquare == null) {
                 selectedSquare = square;
                 Toast.makeText(this, "Premove: selected " + selectedSquare, Toast.LENGTH_SHORT).show();
@@ -263,8 +244,7 @@ public class PlayActivity extends AppCompatActivity {
                 updateBoard();
             }
             return;
-
-    }
+        }
         if (selectedSquare == null) {
             selectedSquare = square;
             try {
@@ -297,25 +277,14 @@ public class PlayActivity extends AppCompatActivity {
     private boolean isPawnPromotion(String from, String to) {
         int fromRank = Character.getNumericValue(from.charAt(1));
         int toRank = Character.getNumericValue(to.charAt(1));
-
-        boolean isWhitePromotion, isBlackPromotion;
-        if (userIsWhite) {
-            isWhitePromotion = (fromRank == 7 && toRank == 8);
-            isBlackPromotion = false;
-        } else {
-            isWhitePromotion = false;
-            isBlackPromotion = (fromRank == 2 && toRank == 1);
-        }
-
-        if (!isWhitePromotion && !isBlackPromotion) {
-            return false;
-        }
-
+        boolean isWhitePromotion = userIsWhite && fromRank == 7 && toRank == 8;
+        boolean isBlackPromotion = !userIsWhite && fromRank == 2 && toRank == 1;
+        if (!isWhitePromotion && !isBlackPromotion) return false;
         try {
             PyObject isPawn = chessLogic.callAttr("is_pawn", currentFEN, from);
             return isPawn.toBoolean();
         } catch (Exception e) {
-            Log.e("ChessApp", "Error checking if piece is a pawn: " + e.getMessage());
+            Log.e("ChessApp", "Error checking if pawn: " + e.getMessage());
             return false;
         }
     }
@@ -332,33 +301,25 @@ public class PlayActivity extends AppCompatActivity {
     }
 
     private void handleCapturedPiece(String capturedSymbol) {
-        if (!PIECE_IMAGES.containsKey(capturedSymbol)) {
-            return;
-        }
+        if (!PIECE_IMAGES.containsKey(capturedSymbol)) return;
         int imageRes = PIECE_IMAGES.get(capturedSymbol);
         ImageView pieceImage = new ImageView(this);
         pieceImage.setImageResource(imageRes);
         int sizeInDp = 20;
         float scale = getResources().getDisplayMetrics().density;
         int sizeInPx = (int) (sizeInDp * scale + 0.5f);
-
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(sizeInPx, sizeInPx);
         pieceImage.setLayoutParams(params);
         pieceImage.setAdjustViewBounds(true);
         pieceImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
-
         boolean whitePiece = Character.isUpperCase(capturedSymbol.charAt(0));
-
         if ((whitePiece && !boardFlipped) || (!whitePiece && boardFlipped)) {
-            // White captured, show on top
             capturedWhitePieces.add(capturedSymbol);
             whiteCapturesLayout.addView(pieceImage);
         } else {
-            // Black captured, show on bottom
             capturedBlackPieces.add(capturedSymbol);
             blackCapturesLayout.addView(pieceImage);
         }
-
         updateCapturedPiecesUI();
     }
 
@@ -376,20 +337,15 @@ public class PlayActivity extends AppCompatActivity {
             String capturedSymbol = tuple.get(1).toString();
             char turnAfter = newFen.split(" ")[1].charAt(0);
             if (turnBefore == turnAfter) {
-                Toast.makeText(this, "Invalid move: Move didn't change turn", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Invalid move", Toast.LENGTH_SHORT).show();
                 selectedSquare = null;
                 legalMoves = null;
                 updateBoard();
                 return;
             }
             currentFEN = newFen;
-            Log.d("ChessApp", "After move, FEN = " + currentFEN + ", next turn = " + turnAfter);
-            if (!capturedSymbol.isEmpty()) {
-                handleCapturedPiece(capturedSymbol);
-            }
-            if (isSoundEnabled && moveSoundId != 0) {
-                soundPool.play(moveSoundId, 1, 1, 0, 0, 1);
-            }
+            if (!capturedSymbol.isEmpty()) handleCapturedPiece(capturedSymbol);
+            if (isSoundEnabled && moveSoundId != 0) soundPool.play(moveSoundId,1,1,0,0,1);
             PyObject gameResult = chessLogic.callAttr("check_game_result", currentFEN);
             if (!gameResult.toString().equals("Game still in progress")) {
                 showGameOverDialog(gameResult.toString());
@@ -397,19 +353,16 @@ public class PlayActivity extends AppCompatActivity {
             }
             String currentPlayer = (moveCounter % 2 == 1) ? "White" : "Black";
             if (moveFeedAdapter != null) {
-                MoveItem moveItem = new MoveItem(moveCounter, currentPlayer, move);
-                moveFeedAdapter.addMove(moveItem);
-                moveFeedRecyclerView.smoothScrollToPosition(moveFeedAdapter.getItemCount() - 1);
+                moveFeedAdapter.addMove(new MoveItem(moveCounter, currentPlayer, move));
+                moveFeedRecyclerView.smoothScrollToPosition(moveFeedAdapter.getItemCount()-1);
             }
             moveCounter++;
             selectedSquare = null;
             legalMoves = null;
             updateBoard();
-            if (isBotTurn()) {
-                new Handler(Looper.getMainLooper()).postDelayed(this::makeRandomAIMove, 2000);
-            }
+            if (isBotTurn()) new Handler(Looper.getMainLooper()).postDelayed(this::makeRandomAIMove,2000);
         } catch (Exception e) {
-            Toast.makeText(this, "Invalid move: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Invalid move", Toast.LENGTH_SHORT).show();
             selectedSquare = null;
             legalMoves = null;
             updateBoard();
@@ -419,79 +372,44 @@ public class PlayActivity extends AppCompatActivity {
     private String getSquareFromTouch(float x, float y) {
         int[] location = new int[2];
         chessBoardImage.getLocationOnScreen(location);
-
-        int boardLeft = location[0];
-        int boardTop = location[1];
-        int boardSize = chessBoardImage.getWidth(); // assumes square board
-
-        float localX = x;
-        float localY = y;
-
-        int squareSize = boardSize / 8;
-        int col = (int) (localX / squareSize);
-        int row = (int) (localY / squareSize);
-
-        if (col < 0 || col > 7 || row < 0 || row > 7) {
-            return null;
-        }
-
-        if (boardFlipped) {
-            col = 7 - col;
-            row = row; // top is rank 8
-        } else {
-            row = 7 - row; // bottom is rank 1
-        }
-
-        char file = (char) ('a' + col);
-        int rank = row + 1;
-
-        Log.d("TouchSquare", "Touched: file=" + file + ", rank=" + rank + " -> " + file + rank);
-        return "" + file + rank;
+        int boardSize = chessBoardImage.getWidth();
+        float localX = x, localY = y;
+        int squareSize = boardSize/8;
+        int col = (int)(localX/squareSize);
+        int row = (int)(localY/squareSize);
+        if (col<0||col>7||row<0||row>7) return null;
+        if (boardFlipped) col = 7-col; else row = 7-row;
+        return "" + (char)('a'+col) + (row+1);
     }
-
-
-
 
     private void updateBoard() {
         new Thread(() -> {
             try {
                 SharedPreferences prefs = getSharedPreferences("AppSettings", MODE_PRIVATE);
-                String currentTheme = prefs.getString("boardTheme", "classic");
-                String[] legalMovesArray = null;
-                if (selectedSquare != null && legalMoves != null) {
-                    legalMovesArray = legalMoves.toArray(new String[0]);
-                }
-                String[] premove = null;
-                if (premoveManager.hasPremove()) {
-                    String premoveStr = premoveManager.getPremove();
-                    if (premoveStr != null && premoveStr.length() >= 4) {
-                        // The first two characters are the from-square, and the next two the to-square.
-                        premove = new String[] { premoveStr.substring(0, 2), premoveStr.substring(2, 4) };
-                    }
-                }
+                String theme = prefs.getString("boardTheme","classic");
+                String[] lm = (selectedSquare!=null&&legalMoves!=null)?
+                        legalMoves.toArray(new String[0]) : null;
+                String[] pm = premoveManager.hasPremove()?
+                        new String[]{premoveManager.getPremove().substring(0,2),
+                                premoveManager.getPremove().substring(2,4)} : null;
                 ChessEngine engine = new ChessEngine();
-                String boardSvg;
-                if (selectedSquare != null && legalMovesArray != null) {
-                    boardSvg = engine.renderBoardWithTheme(currentFEN, selectedSquare, legalMovesArray, currentTheme, boardFlipped, premove);
-                } else {
-                    boardSvg = engine.renderBoardWithTheme(currentFEN, null, null, currentTheme, boardFlipped, premove);
-                }
+                String svgStr = (selectedSquare!=null&&lm!=null)?
+                        engine.renderBoardWithTheme(currentFEN,selectedSquare,lm,theme,boardFlipped,pm) :
+                        engine.renderBoardWithTheme(currentFEN,null,null,theme,boardFlipped,pm);
                 runOnUiThread(() -> {
                     try {
-                        SVG svg = SVG.getFromString(boardSvg);
+                        SVG svg = SVG.getFromString(svgStr);
                         svg.setDocumentWidth("100%");
                         svg.setDocumentHeight("100%");
                         svg.setDocumentPreserveAspectRatio(PreserveAspectRatio.LETTERBOX);
-                        chessBoardImage.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+                        chessBoardImage.setLayerType(View.LAYER_TYPE_SOFTWARE,null);
                         chessBoardImage.setImageDrawable(new PictureDrawable(svg.renderToPicture()));
                     } catch (SVGParseException e) {
-                        Toast.makeText(this, "Error rendering board: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                        e.printStackTrace();
+                        Toast.makeText(this,"Error rendering board",Toast.LENGTH_SHORT).show();
                     }
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, "Error rendering board: " + e.getMessage(), Toast.LENGTH_LONG).show());
-                e.printStackTrace();
+                runOnUiThread(() -> Toast.makeText(this,"Error rendering board",Toast.LENGTH_LONG).show());
             }
         }).start();
     }
@@ -499,11 +417,9 @@ public class PlayActivity extends AppCompatActivity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putString("currentFEN", currentFEN);
-        outState.putString("selectedSquare", selectedSquare);
-        if (legalMoves != null) {
-            outState.putStringArrayList("legalMoves", new ArrayList<>(legalMoves));
-        }
+        outState.putString("currentFEN",currentFEN);
+        outState.putString("selectedSquare",selectedSquare);
+        if (legalMoves!=null) outState.putStringArrayList("legalMoves",new ArrayList<>(legalMoves));
     }
 
     @Override
@@ -518,7 +434,7 @@ public class PlayActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (soundPool != null) {
+        if (soundPool!=null) {
             soundPool.release();
             soundPool = null;
         }
@@ -527,111 +443,68 @@ public class PlayActivity extends AppCompatActivity {
     private void makeRandomAIMove() {
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             try {
-                PyObject legalMovesPy = chessLogic.callAttr("get_legal_moves", currentFEN);
-                List<String> legalMovesList = new ArrayList<>();
-                for (PyObject move : legalMovesPy.asList()) {
-                    legalMovesList.add(move.toString());
-                }
-
-                if (!legalMovesList.isEmpty()) {
-                    String randomMove = legalMovesList.get(new Random().nextInt(legalMovesList.size()));
-                    Log.d("ChessApp", "AI Move: " + randomMove);
-                    makeMove(randomMove);
+                List<String> lmList = new ArrayList<>();
+                for (PyObject m: chessLogic.callAttr("get_legal_moves",currentFEN).asList()) lmList.add(m.toString());
+                if (!lmList.isEmpty()) {
+                    String mv = lmList.get(new Random().nextInt(lmList.size()));
+                    makeMove(mv);
                     checkAndPlayPremove();
                 }
             } catch (Exception e) {
-                Toast.makeText(this, "AI move error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(this,"AI move error",Toast.LENGTH_SHORT).show();
             }
-        }, 2000);
+        },2000);
     }
 
     private void checkAndPlayPremove() {
         if (!premoveManager.hasPremove()) return;
-
         try {
-            PyObject legalMovesPy = chessLogic.callAttr("get_legal_moves", currentFEN);
-            List<String> legalMovesList = new ArrayList<>();
-            for (PyObject move : legalMovesPy.asList()) {
-                legalMovesList.add(move.toString());
-            }
-
-            if (premoveManager.isPremoveLegal(legalMovesList)) {
-                String move = premoveManager.getPremove();
+            List<String> lmList = new ArrayList<>();
+            for (PyObject m: chessLogic.callAttr("get_legal_moves",currentFEN).asList()) lmList.add(m.toString());
+            if (premoveManager.isPremoveLegal(lmList)) {
+                String mv = premoveManager.getPremove();
                 premoveManager.clearPremove();
-                Toast.makeText(this, "Premove played: " + move, Toast.LENGTH_SHORT).show();
-                makeMove(move);
+                Toast.makeText(this,"Premove played: "+mv,Toast.LENGTH_SHORT).show();
+                makeMove(mv);
             } else {
-                Toast.makeText(this, "Premove illegal, discarded.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this,"Premove discarded",Toast.LENGTH_SHORT).show();
                 premoveManager.clearPremove();
             }
         } catch (Exception e) {
-            Toast.makeText(this, "Error checking premove: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this,"Premove error",Toast.LENGTH_SHORT).show();
             premoveManager.clearPremove();
         }
     }
-
 
     private void showColorSelectionDialog() {
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Choose Your Color")
                 .setMessage("Do you want to play as White or Black?")
-                .setPositiveButton("White", (dialogInterface, which) -> {
-                    userIsWhite = true;
-                    boardFlipped = false;
-                    startGame();
-                })
-                .setNegativeButton("Black", (dialogInterface, which) -> {
-                    userIsWhite = false;
-                    boardFlipped = true;
-                    startGame();
-                    new Handler(Looper.getMainLooper()).postDelayed(this::makeRandomAIMove, 2000);
-                })
+                .setPositiveButton("White",(dlg,which)->{userIsWhite=true;boardFlipped=false;startGame();})
+                .setNegativeButton("Black",(dlg,which)->{userIsWhite=false;boardFlipped=true;startGame();new Handler(Looper.getMainLooper()).postDelayed(this::makeRandomAIMove,2000);})
                 .setCancelable(false)
                 .create();
 
-        dialog.setOnShowListener(dialogInterface -> {
-            // Load the custom font
-            Typeface jotiFont = ResourcesCompat.getFont(this, R.font.joti_one);
-
-            // Set background
-            dialog.getWindow().setBackgroundDrawableResource(android.R.color.black);
-
-            // Set title font + color
-            int titleId = getResources().getIdentifier("alertTitle", "id", "android");
-            TextView title = dialog.findViewById(titleId);
-            if (title != null) {
-                title.setTextColor(Color.WHITE);
-                title.setTypeface(jotiFont);
-            }
-
-            // Set message font + color
-            TextView message = dialog.findViewById(android.R.id.message);
-            if (message != null) {
-                message.setTextColor(Color.WHITE);
-                message.setTypeface(jotiFont);
-            }
-
-            // Set button font + color
-            Button positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            Button negativeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
-            if (positiveButton != null) {
-                positiveButton.setTextColor(Color.WHITE);
-                positiveButton.setTypeface(jotiFont);
-            }
-            if (negativeButton != null) {
-                negativeButton.setTextColor(Color.WHITE);
-                negativeButton.setTypeface(jotiFont);
-            }
+        dialog.setOnShowListener(dlg -> {
+            Typeface font = ResourcesCompat.getFont(this,R.font.joti_one);
+            Window win = dialog.getWindow();
+            if (win!=null) win.setBackgroundDrawableResource(android.R.color.black);
+            TextView t = dialog.findViewById(getResources().getIdentifier("alertTitle","id","android"));
+            if (t!=null) {t.setTextColor(Color.WHITE);t.setTypeface(font);}
+            TextView m = dialog.findViewById(android.R.id.message);
+            if (m!=null) {m.setTextColor(Color.WHITE);m.setTypeface(font);}
+            Button p = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            Button n = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+            if (p!=null) {p.setTextColor(Color.WHITE);p.setTypeface(font);}
+            if (n!=null) {n.setTextColor(Color.WHITE);n.setTypeface(font);}
         });
 
         dialog.show();
     }
 
-
     private void startGame() {
         currentFEN = chessLogic.callAttr("create_board").toString();
         updateBoard();
-
         chessBoardImage.setOnTouchListener((v, event) -> {
             if (event.getAction() == MotionEvent.ACTION_DOWN) {
                 handleTouch(event.getX(), event.getY());
@@ -643,7 +516,6 @@ public class PlayActivity extends AppCompatActivity {
 
     private boolean isBotTurn() {
         char currentTurn = currentFEN.split(" ")[1].charAt(0);
-        Log.d("ChessApp", "isBotTurn() called: currentTurn = " + currentTurn);
-        return (userIsWhite && currentTurn == 'b') || (!userIsWhite && currentTurn == 'w');
+        return (userIsWhite && currentTurn=='b') || (!userIsWhite && currentTurn=='w');
     }
 }

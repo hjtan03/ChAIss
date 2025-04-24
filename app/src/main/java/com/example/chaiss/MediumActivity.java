@@ -9,6 +9,8 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -67,6 +69,7 @@ public class MediumActivity extends AppCompatActivity {
     private LinearLayout blackCapturesLayout;
     private boolean boardFlipped = false;
     private PremoveManager premoveManager = new PremoveManager();
+    private boolean gameOver = false;
 
 
 
@@ -173,52 +176,53 @@ public class MediumActivity extends AppCompatActivity {
     }
 
     private void showGameOverDialog(String result) {
+        gameOver = true;
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Game Over")
                 .setMessage("The game is over. " + result + "\nWould you like to rematch?")
-                .setPositiveButton("Rematch", (dialogInterface, which) -> startRematch())
-                .setNegativeButton("Exit", (dialogInterface, which) -> finish())
+                .setPositiveButton("Rematch", (d, w) -> startRematch())
+                .setNegativeButton("Exit", null)
                 .create();
 
-        dialog.setOnShowListener(dialogInterface -> {
-            Typeface jotiFont = ResourcesCompat.getFont(this, R.font.joti_one);
+        dialog.setOnShowListener(dlg -> {
+            Typeface font = ResourcesCompat.getFont(this, R.font.joti_one);
+            Window win = dialog.getWindow();
+            if (win != null) {
+                win.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+                win.setBackgroundDrawableResource(android.R.color.black);
+            }
 
-            // Set background color
-            dialog.getWindow().setBackgroundDrawableResource(android.R.color.black);
-
-            // Title font + color
-            int titleId = getResources().getIdentifier("alertTitle", "id", "android");
-            TextView title = dialog.findViewById(titleId);
+            TextView title = dialog.findViewById(
+                    getResources().getIdentifier("alertTitle", "id", "android"));
             if (title != null) {
                 title.setTextColor(Color.WHITE);
-                title.setTypeface(jotiFont);
+                title.setTypeface(font);
+            }
+            TextView msg = dialog.findViewById(android.R.id.message);
+            if (msg != null) {
+                msg.setTextColor(Color.WHITE);
+                msg.setTypeface(font);
             }
 
-            // Message font + color
-            TextView message = dialog.findViewById(android.R.id.message);
-            if (message != null) {
-                message.setTextColor(Color.WHITE);
-                message.setTypeface(jotiFont);
-            }
+            Button positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            Button negative = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
 
-            // Button font + color
-            Button positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            Button negativeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
-            if (positiveButton != null) {
-                positiveButton.setTextColor(Color.WHITE);
-                positiveButton.setTypeface(jotiFont);
+            if (positive != null) {
+                positive.setTextColor(Color.WHITE);
+                positive.setTypeface(font);
             }
-            if (negativeButton != null) {
-                negativeButton.setTextColor(Color.WHITE);
-                negativeButton.setTypeface(jotiFont);
+            if (negative != null) {
+                negative.setTextColor(Color.WHITE);
+                negative.setTypeface(font);
+                negative.setOnClickListener(v -> dialog.dismiss());
             }
         });
-
         dialog.show();
     }
 
 
     private void startRematch() {
+        gameOver = false;
         currentFEN = chessLogic.callAttr("create_board").toString();
         selectedSquare = null;
         legalMoves = null;
@@ -235,6 +239,7 @@ public class MediumActivity extends AppCompatActivity {
     }
 
     private void handleTouch(float x, float y) {
+        if (gameOver) return;
         String square = getSquareFromTouch(x, y);
         if (square == null) {
             return;

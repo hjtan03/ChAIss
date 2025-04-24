@@ -150,7 +150,7 @@
         android:id="@+id/move_feed_recycler_view"
         android:layout_width="360dp"
         android:layout_height="158dp"
-        android:background="#292727"
+        android:background="#000000"
         android:padding="8dp"
         android:scrollbars="vertical"
         android:fadeScrollbars="false"
