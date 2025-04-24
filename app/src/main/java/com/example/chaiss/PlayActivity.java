@@ -346,11 +346,6 @@ public class PlayActivity extends AppCompatActivity {
             currentFEN = newFen;
             if (!capturedSymbol.isEmpty()) handleCapturedPiece(capturedSymbol);
             if (isSoundEnabled && moveSoundId != 0) soundPool.play(moveSoundId,1,1,0,0,1);
-            PyObject gameResult = chessLogic.callAttr("check_game_result", currentFEN);
-            if (!gameResult.toString().equals("Game still in progress")) {
-                showGameOverDialog(gameResult.toString());
-                return;
-            }
             String currentPlayer = (moveCounter % 2 == 1) ? "White" : "Black";
             if (moveFeedAdapter != null) {
                 moveFeedAdapter.addMove(new MoveItem(moveCounter, currentPlayer, move));
@@ -404,6 +399,14 @@ public class PlayActivity extends AppCompatActivity {
                         svg.setDocumentPreserveAspectRatio(PreserveAspectRatio.LETTERBOX);
                         chessBoardImage.setLayerType(View.LAYER_TYPE_SOFTWARE,null);
                         chessBoardImage.setImageDrawable(new PictureDrawable(svg.renderToPicture()));
+                        if (!gameOver) {
+                            PyObject gameResult = chessLogic.callAttr("check_game_result", currentFEN);
+                            if (!gameResult.toString().equals("Game still in progress")) {
+                                new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                                    showGameOverDialog(gameResult.toString());
+                                }, 300);
+                            }
+                        }
                     } catch (SVGParseException e) {
                         Toast.makeText(this,"Error rendering board",Toast.LENGTH_SHORT).show();
                     }
