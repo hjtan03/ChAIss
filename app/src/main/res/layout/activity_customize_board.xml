@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:background="#852221">
 
-    <!-- Back Arrow ImageButton -->
+    <!-- Back Arrow ImageButton (fixed at top) -->
     <ImageButton
         android:id="@+id/imageButtonBack"
         android:layout_width="68dp"
@@ -18,82 +18,87 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintHorizontal_bias="0.0" />
 
-    <!-- Title Text: "Customize Board" -->
-    <TextView
-        android:id="@+id/textViewCustomizeBoardTitle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="28dp"
-        android:fontFamily="@font/joti_one"
-        android:text="Customize Board"
-        android:textColor="#FFFFFF"
-        android:textSize="34sp"
-        app:layout_constraintTop_toTopOf="parent"
+    <!-- Scrollable content starts here -->
+    <ScrollView
+        android:id="@+id/customize_scroll_view"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:fillViewport="true"
+        app:layout_constraintTop_toBottomOf="@id/imageButtonBack"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.5" />
+        app:layout_constraintEnd_toEndOf="parent">
 
-    <!-- Preview ImageView -->
-    <ImageView
-        android:id="@+id/imageViewPreview"
-        android:layout_width="159dp"
-        android:layout_height="175dp"
-        android:layout_marginTop="16dp"
-        app:srcCompat="@drawable/ic_chess_preview_background"
-        android:contentDescription="Preview of chess board"
-        app:layout_constraintTop_toBottomOf="@id/textViewCustomizeBoardTitle"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.5" />
-
-    <!-- RadioGroup for Themes -->
-    <RadioGroup
-        android:id="@+id/radioGroupThemes"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:orientation="vertical"
-        app:layout_constraintTop_toBottomOf="@id/imageViewPreview"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.5">
-
-        <RadioButton
-            android:id="@+id/radioThemeClassic"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Classic (Brown / Light Brown)"
-            android:checked="true"
-            android:textColor="#FFFFFF"/>
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
+            android:padding="24dp">
 
-        <RadioButton
-            android:id="@+id/radioThemeBlue"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Blue / Gray"
-            android:textColor="#FFFFFF"/>
+            <!-- Title -->
+            <TextView
+                android:id="@+id/textViewCustomizeBoardTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:fontFamily="@font/joti_one"
+                android:text="Customize Board"
+                android:textColor="#FFFFFF"
+                android:textSize="34sp" />
 
-        <RadioButton
-            android:id="@+id/radioThemeGreen"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Green / White"
-            android:textColor="#FFFFFF"/>
-    </RadioGroup>
+            <!-- Preview -->
+            <ImageView
+                android:id="@+id/imageViewPreview"
+                android:layout_width="159dp"
+                android:layout_height="175dp"
+                android:layout_marginTop="16dp"
+                app:srcCompat="@drawable/ic_chess_preview_background"
+                android:contentDescription="Preview of chess board" />
 
-    <!-- Save Theme Button -->
-    <Button
-        android:id="@+id/btnSaveTheme"
-        android:layout_width="205dp"
-        android:layout_height="77dp"
-        android:layout_marginTop="24dp"
-        android:background="#090808"
-        android:fontFamily="@font/joti_one"
-        android:text="Save"
-        android:textColor="#FFFFFF"
-        android:textSize="20sp"
-        app:layout_constraintTop_toBottomOf="@id/radioGroupThemes"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.5" />
+            <!-- Theme Options -->
+            <RadioGroup
+                android:id="@+id/radioGroupThemes"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:orientation="vertical">
+
+                <RadioButton
+                    android:id="@+id/radioThemeClassic"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Classic (Brown / Light Brown)"
+                    android:checked="true"
+                    android:textColor="#FFFFFF" />
+
+                <RadioButton
+                    android:id="@+id/radioThemeBlue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Blue / Gray"
+                    android:textColor="#FFFFFF" />
+
+                <RadioButton
+                    android:id="@+id/radioThemeGreen"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Green / White"
+                    android:textColor="#FFFFFF" />
+            </RadioGroup>
+
+            <!-- Save Button -->
+            <Button
+                android:id="@+id/btnSaveTheme"
+                android:layout_width="205dp"
+                android:layout_height="77dp"
+                android:layout_marginTop="24dp"
+                android:background="#090808"
+                android:fontFamily="@font/joti_one"
+                android:text="Save"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp" />
+
+        </LinearLayout>
+    </ScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -40,12 +40,13 @@ public class AnalysisActivity extends AppCompatActivity {
     private boolean isLocked = false;
     private boolean boardFlipped = false;
     private boolean isFreeMoveMode = true;
+    private LockableScrollView scrollView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_analysis);
-
+        scrollView = findViewById(R.id.scroll_view_analysis);
         Button addPieceButton = findViewById(R.id.add_piece_button);
         addPieceButton.setOnClickListener(v -> showPieceSelectionDialog());
 
@@ -109,7 +110,6 @@ public class AnalysisActivity extends AppCompatActivity {
             updateBoard();
         });
 
-        // 🔁 NEW: Toggle between legal/free move mode
         Button toggleModeButton = findViewById(R.id.toggle_mode_button);
         toggleModeButton.setOnClickListener(v -> {
             isFreeMoveMode = !isFreeMoveMode;
@@ -280,9 +280,11 @@ public class AnalysisActivity extends AppCompatActivity {
             case MotionEvent.ACTION_DOWN:
                 selectedSquare = square;
                 isDragging = true;
+                if (scrollView != null) scrollView.setScrollingEnabled(false);
                 break;
 
             case MotionEvent.ACTION_UP:
+                if (scrollView != null) scrollView.setScrollingEnabled(true);
                 if (isDragging && selectedSquare != null && square != null && !selectedSquare.equals(square)) {
                     Log.d("ChessApp", "Moving piece: " + selectedSquare + " -> " + square);
                     try {

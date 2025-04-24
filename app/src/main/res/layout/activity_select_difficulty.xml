@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -7,79 +8,93 @@
     android:background="#852221"
     tools:context=".GameMode">
 
-    <ImageButton
-        android:id="@+id/imageButtonBack"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:backgroundTint="@android:color/transparent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        android:src="@drawable/ic_back_arrow" />
+    <ScrollView
+        android:id="@+id/scroll_view_difficulty"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
 
-    <ImageButton
-        android:id="@+id/imageButton"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:backgroundTint="@android:color/transparent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:srcCompat="@drawable/settingsbutton__1_" />
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
 
-    <LinearLayout
-        android:id="@+id/center_column_difficulty"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center_horizontal"
-        android:paddingHorizontal="32dp"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+            <ImageButton
+                android:id="@+id/imageButtonBack"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:backgroundTint="@android:color/transparent"
+                android:src="@drawable/ic_back_arrow"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                android:layout_margin="8dp"/>
 
-        <!-- Title Text -->
-        <TextView
-            android:id="@+id/textViewTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="@font/joti_one"
-            android:text="Difficulty"
-            android:textColor="@android:color/white"
-            android:textSize="34sp"
-            android:layout_marginTop="16dp" />
+            <ImageButton
+                android:id="@+id/imageButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:backgroundTint="@android:color/transparent"
+                app:srcCompat="@drawable/settingsbutton__1_"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                android:layout_margin="8dp"/>
 
-        <ImageView
-            android:id="@+id/boardPreviewImage"
-            android:layout_width="300dp"
-            android:layout_height="300dp"
-            android:layout_marginTop="16dp"
-            android:src="@drawable/chessboard" />
+            <LinearLayout
+                android:id="@+id/center_column_difficulty"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center_horizontal"
+                android:paddingHorizontal="32dp"
+                app:layout_constraintTop_toBottomOf="@id/imageButtonBack"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent">
 
-        <Button
-            android:id="@+id/btn_easy"
-            style="@style/MenuButton"
-            android:text="Easy"
-            android:textColor="@android:color/white"
-            android:textSize="20sp"
-            android:layout_marginTop="32dp" />
+                <!-- Title Text -->
+                <TextView
+                    android:id="@+id/textViewTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/joti_one"
+                    android:text="Difficulty"
+                    android:textColor="@android:color/white"
+                    android:textSize="34sp"
+                    android:layout_marginTop="16dp" />
 
-        <Button
-            android:id="@+id/btn_medium"
-            style="@style/MenuButton"
-            android:text="Medium"
-            android:textColor="@android:color/white"
-            android:textSize="20sp"
-            android:layout_marginTop="16dp" />
+                <ImageView
+                    android:id="@+id/boardPreviewImage"
+                    android:layout_width="300dp"
+                    android:layout_height="300dp"
+                    android:layout_marginTop="16dp"
+                    android:src="@drawable/chessboard" />
 
-        <Button
-            android:id="@+id/btn_hard"
-            style="@style/MenuButton"
-            android:text="Hard"
-            android:textColor="@android:color/white"
-            android:textSize="20sp"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="32dp"/>
+                <Button
+                    android:id="@+id/btn_easy"
+                    style="@style/MenuButton"
+                    android:text="Easy"
+                    android:textColor="@android:color/white"
+                    android:textSize="20sp"
+                    android:layout_marginTop="32dp" />
 
-    </LinearLayout>
+                <Button
+                    android:id="@+id/btn_medium"
+                    style="@style/MenuButton"
+                    android:text="Medium"
+                    android:textColor="@android:color/white"
+                    android:textSize="20sp"
+                    android:layout_marginTop="16dp" />
+
+                <Button
+                    android:id="@+id/btn_hard"
+                    style="@style/MenuButton"
+                    android:text="Hard"
+                    android:textColor="@android:color/white"
+                    android:textSize="20sp"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="32dp"/>
+            </LinearLayout>
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </ScrollView>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
