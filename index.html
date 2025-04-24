@@ -6,15 +6,15 @@
     <link href="https://fonts.googleapis.com/css2?family=Joti+One&display=swap" rel="stylesheet">
     <style>
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Joti One', cursive;
             margin: 0;
             padding: 0;
-            background-color: #7a1f1f;
-            color: #ffffff;
+            background-color: #f5f5f5;
+            color: #1a1a1a;
         }
 
         nav {
-            background-color: #1c1c1c;
+            background-color: #1e1e2f;
             overflow: hidden;
         }
 
@@ -30,11 +30,11 @@
         }
 
         nav a:hover {
-            background-color: #3a3a3a;
+            background-color: #2d2d3f;
         }
 
         nav a.active {
-            background-color: #0073b1;
+            background-color: #4e9cff;
         }
 
         .tab-content {
@@ -42,8 +42,11 @@
             padding: 50px 20px;
             max-width: 1000px;
             margin: auto;
-            background-color: #7a1f1f;
+            background-color: #ffffff;
             border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            color: #1a1a1a;
+            font-family: 'Joti One', cursive;
         }
 
         .tab-content.active {
@@ -54,26 +57,25 @@
             text-align: center;
             font-family: 'Joti One', cursive;
             font-size: 36px;
-            color: #ffffff;
+            color: #1e1e2f;
         }
 
         .feature {
-            background-color: #000;
+            background-color: #ffffff;
             border-radius: 12px;
             padding: 40px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.1);
             margin: 30px auto;
             max-width: 1000px;
-            color: #ffffff;
             font-family: 'Joti One', cursive;
-            font-size: 20px;
+            font-size: 18px;
             line-height: 1.6;
         }
 
         .feature ul, .feature li, .feature p {
             font-family: 'Joti One', cursive;
-            font-size: 20px;
-            color: #ffffff;
+            font-size: 18px;
+            color: #1a1a1a;
         }
 
         ul {
@@ -83,8 +85,9 @@
         }
 
         a {
-            color: #00bfff;
+            color: #4e9cff;
             text-decoration: none;
+            font-family: 'Joti One', cursive;
         }
 
         a:hover {
@@ -99,27 +102,104 @@
             flex-wrap: wrap;
         }
 
-        .image-row img {
-            width: 200px;
+        .image-row img,
+        .screenshot {
+            width: 220px;
             height: auto;
+            display: block;
+            margin: 30px auto;
             border-radius: 8px;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            transition: transform 0.2s ease-in-out;
-            border: 2px solid #ffffff;
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+            border: 2px solid #e0e0e0;
+            cursor: pointer;
         }
 
-        .image-row img:hover {
+        .image-row img:hover,
+        .screenshot:hover {
             transform: scale(1.05);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
         }
 
-        .screenshot {
-            display: block;
-            width: 220px;
-            border-radius: 12px;
-            margin: 30px auto 0;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-            border: 2px solid #ffffff;
+        #lightbox {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            left: 0;
+            top: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
         }
+
+        #lightbox img {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(255, 255, 255, 0.2);
+            animation: zoomIn 0.3s ease-in-out;
+        }
+
+        @keyframes zoomIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        body.dark {
+    background-color: #1e1e2f;
+    color: #f0f0f0;
+}
+
+    body.dark .tab-content,
+    body.dark .feature {
+        background-color: #2a2a3d;
+        color: #f0f0f0;
+    }
+
+    body.dark nav {
+        background-color: #151524;
+    }
+
+    body.dark nav a {
+        color: #ffffff;
+    }
+
+    body.dark nav a:hover {
+        background-color: #2d2d3f;
+    }
+
+    body.dark nav a.active {
+        background-color: #4e9cff;
+    }
+
+    body.dark .screenshot,
+    body.dark .image-row img {
+        border: 2px solid #4e4e6b;
+    }
+
+
+    body.dark a {
+        color: #79caff !important;
+    }
+
+    body.dark a:hover {
+        color: #a8dfff !important;
+        text-decoration: underline;
+    }
+
+
+    body.dark,
+    body.dark h1,
+    body.dark h2,
+    body.dark p,
+    body.dark li,
+    body.dark .feature ul,
+    body.dark .feature li,
+    body.dark .feature p {
+        color: #ffffff !important;
+    }
     </style>
 </head>
 <body>
@@ -131,6 +211,10 @@
     <a href="#" class="tab-link" data-tab="customization">Customization</a>
     <a href="#" class="tab-link" data-tab="about">About Us</a>
     <a href="#" class="tab-link" data-tab="video">Video</a>
+    <label style="float: right; padding: 16px 20px; color: #ffffff; cursor: pointer;">
+        <input type="checkbox" id="darkModeToggle" style="margin-right: 8px; transform: scale(1.2); vertical-align: middle;">
+        Dark Mode
+    </label>
 </nav>
 
 <div id="home" class="tab-content active">
@@ -146,15 +230,14 @@
 <div id="play" class="tab-content">
     <h2>Play Against Our AI Bot</h2>
     <div class="feature">
-<ul>
-    <li><strong>Easy Mode</strong>: For beginners learning the rules and moves of chess.</li>
-    <li><strong>Medium Mode</strong>: For intermediate players looking to improve and hone their skills.</li>
-    <li><strong>Hard Mode</strong>: Powered by a Stockfish-level chess engine, ideal for advanced players aiming to master the game.</li>
-    <li>Use the feed feature to review past moves and understand the flow of the game.</li>
-    <li>Premove pieces by dragging the piece to the target square. An X indicator will appear. Double-click to cancel the premove.</li>
-    <li class="challenge">Come try and beat our hardest AI Bot!</li>
-</ul>
-
+        <ul>
+            <li><strong>Easy Mode</strong>: For beginners learning the rules and moves of chess.</li>
+            <li><strong>Medium Mode</strong>: For intermediate players looking to improve and hone their skills.</li>
+            <li><strong>Hard Mode</strong>: Powered by a Stockfish-level chess engine, ideal for advanced players aiming to master the game.</li>
+            <li>Use the feed feature to review past moves and understand the flow of the game.</li>
+            <li>Premove pieces by dragging the piece to the target square. An X indicator will appear. Double-click to cancel the premove.</li>
+            <li class="challenge">Come try and beat our hardest AI Bot!</li>
+        </ul>
         <img src="img/Play Page.png" alt="CHAISS Play Difficulty Screen" class="screenshot">
     </div>
 </div>
@@ -190,9 +273,9 @@
         <p>Play with style by customizing your chess board. Saving board options will save throughout all modes!</p>
         <p>Choose between <strong>Classic Brown</strong>, <strong>Blue & Gray</strong>, and <strong>Green & White</strong> color schemes.</p>
         <div class="image-row">
-            <img src="img/classic_brown.png" alt="Classic Brown Board" />
-            <img src="img/blue_gray.png" alt="Blue and Gray Board" />
-            <img src="img/green_white.png" alt="Green and White Board" />
+            <img src="img/classic_brown.png" alt="Classic Brown Board" class="screenshot" />
+            <img src="img/blue_gray.png" alt="Blue and Gray Board" class="screenshot" />
+            <img src="img/green_white.png" alt="Green and White Board" class="screenshot" />
         </div>
     </div>
 </div>
@@ -203,23 +286,11 @@
         <p><strong>CHAISS</strong> was developed as a senior design project for CSCE 490/492 by a team of dedicated students aiming to bring chess into the mobile AI era.</p>
         <p><strong>Contributors:</strong></p>
         <ul style="list-style-type: none; padding-left: 0;">
-            <li>James Zhan —
-                <a href="https://www.linkedin.com/in/james-zhan-5602b4270/" target="_blank">LinkedIn</a> |
-                <a href="https://jameszhan736.com" target="_blank">Website</a>
-            </li>
-            <li>Cody Tang —
-                <a href="https://www.linkedin.com/in/codyytang/" target="_blank">LinkedIn</a>
-            </li>
-            <li>Hong-Ming Justin Tan —
-                <a href="https://www.linkedin.com/in/hongmingtan/" target="_blank">LinkedIn</a>
-            </li>
-            <li>Tilak Patel —
-                <a href="https://www.linkedin.com/in/tilak-patel-8b88a6296" target="_blank">LinkedIn</a>
-            </li>
-            <li>Manan Patel —
-                <a href="https://github.com/manan3600" target="_blank">Github</a>  |
-                <a href="https://www.linkedin.com/feed/" target="_blank">LinkedIn</a>
-            </li>
+            <li>James Zhan — <a href="https://www.linkedin.com/in/james-zhan-5602b4270/" target="_blank">LinkedIn</a> | <a href="https://jameszhan736.com" target="_blank">Website</a></li>
+            <li>Cody Tang — <a href="https://www.linkedin.com/in/codyytang/" target="_blank">LinkedIn</a></li>
+            <li>Hong-Ming Justin Tan — <a href="https://www.linkedin.com/in/hongmingtan/" target="_blank">LinkedIn</a></li>
+            <li>Tilak Patel — <a href="https://www.linkedin.com/in/tilak-patel-8b88a6296" target="_blank">LinkedIn</a></li>
+            <li>Manan Patel — <a href="https://github.com/manan3600" target="_blank">Github</a> | <a href="https://www.linkedin.com/feed/" target="_blank">LinkedIn</a></li>
         </ul>
     </div>
 </div>
@@ -232,6 +303,11 @@
     </div>
 </div>
 
+<!-- Lightbox Modal -->
+<div id="lightbox">
+    <img src="" alt="Expanded View">
+</div>
+
 <script>
     const tabs = document.querySelectorAll('.tab-link');
     const contents = document.querySelectorAll('.tab-content');
@@ -241,11 +317,39 @@
             e.preventDefault();
             tabs.forEach(t => t.classList.remove('active'));
             contents.forEach(c => c.classList.remove('active'));
-
             this.classList.add('active');
             const selectedTab = this.getAttribute('data-tab');
             document.getElementById(selectedTab).classList.add('active');
         });
+    });
+
+    // Lightbox
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = lightbox.querySelector('img');
+
+    document.querySelectorAll('.screenshot, .image-row img').forEach(img => {
+        img.addEventListener('click', () => {
+            lightboxImg.src = img.src;
+            lightbox.style.display = 'flex';
+        });
+    });
+
+    lightbox.addEventListener('click', () => {
+        lightbox.style.display = 'none';
+    });
+
+    // Dark mode
+    const toggle = document.getElementById('darkModeToggle');
+    const prefersDark = localStorage.getItem('chaiss-dark-mode') === 'true';
+
+    if (prefersDark) {
+        document.body.classList.add('dark');
+        toggle.checked = true;
+    }
+
+    toggle.addEventListener('change', () => {
+        document.body.classList.toggle('dark');
+        localStorage.setItem('chaiss-dark-mode', document.body.classList.contains('dark'));
     });
 </script>
 
