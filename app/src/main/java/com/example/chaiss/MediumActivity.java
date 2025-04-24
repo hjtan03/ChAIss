@@ -241,34 +241,36 @@ public class MediumActivity extends AppCompatActivity {
     private void handleTouch(float x, float y) {
         if (gameOver) return;
         String square = getSquareFromTouch(x, y);
-        if (square == null) {
-            return;
-        }
+        if (square == null) return;
+
         if (isBotTurn()) {
-            // Allow premove setting during bot's turn
             if (selectedSquare == null) {
                 selectedSquare = square;
                 Toast.makeText(this, "Premove: selected " + selectedSquare, Toast.LENGTH_SHORT).show();
             } else {
-                String premove = selectedSquare + square;
-                premoveManager.setPremove(selectedSquare, square);
-                Toast.makeText(this, "Premove set: " + premove, Toast.LENGTH_SHORT).show();
-                selectedSquare = null;
-                legalMoves = null;
-                updateBoard();
+                if (selectedSquare.equals(square)) {
+                    selectedSquare = null;
+                    premoveManager.clearPremove();
+                    Toast.makeText(this, "Premove canceled", Toast.LENGTH_SHORT).show();
+                    updateBoard();
+                } else {
+                    String premove = selectedSquare + square;
+                    premoveManager.setPremove(selectedSquare, square);
+                    Toast.makeText(this, "Premove set: " + premove, Toast.LENGTH_SHORT).show();
+                    selectedSquare = null;
+                    legalMoves = null;
+                    updateBoard();
+                }
             }
             return;
+        }
 
-
-    }
         if (selectedSquare == null) {
             selectedSquare = square;
             try {
                 PyObject legalMovesPy = chessLogic.callAttr("get_legal_moves_from_square", currentFEN, selectedSquare);
                 List<String> moves = new ArrayList<>();
-                for (PyObject move : legalMovesPy.asList()) {
-                    moves.add(move.toString());
-                }
+                for (PyObject move : legalMovesPy.asList()) moves.add(move.toString());
                 if (moves.isEmpty()) {
                     Toast.makeText(this, "No legal moves from " + selectedSquare, Toast.LENGTH_SHORT).show();
                     selectedSquare = null;
@@ -611,9 +613,7 @@ public class MediumActivity extends AppCompatActivity {
         try {
             PyObject legalMovesPy = chessLogic.callAttr("get_legal_moves", currentFEN);
             List<String> legalMovesList = new ArrayList<>();
-            for (PyObject move : legalMovesPy.asList()) {
-                legalMovesList.add(move.toString());
-            }
+            for (PyObject move : legalMovesPy.asList()) legalMovesList.add(move.toString());
 
             if (premoveManager.isPremoveLegal(legalMovesList)) {
                 String move = premoveManager.getPremove();
@@ -623,10 +623,12 @@ public class MediumActivity extends AppCompatActivity {
             } else {
                 Toast.makeText(this, "Premove was illegal. Discarded.", Toast.LENGTH_SHORT).show();
                 premoveManager.clearPremove();
+                updateBoard();
             }
         } catch (Exception e) {
             Toast.makeText(this, "Premove error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
             premoveManager.clearPremove();
+            updateBoard();
         }
     }
 
