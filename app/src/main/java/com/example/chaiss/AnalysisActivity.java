@@ -261,7 +261,7 @@ public class AnalysisActivity extends AppCompatActivity {
                 "\n" +
                 "For the king safety score, the engine evaluates how well each king is protected. A king is considered safer when it remains on the back rank, and slightly penalized if it has moved forward. The function also checks whether there are pawns in front of the king by examining the three squares directly in front of it: front-left, front-center, and front-right. For each friendly pawn in those squares, the king earns +0.5 points, reflecting a stronger protective shield. A positive number is better for the analyzing position, while a negative number is better for opposing side. A score of 0 indicates that both kings are equally protected.\n" +
                 "\n" +
-                "Once you analyze the position, we also provide the next best move based on the all of our data, and who's turn it is to move.\n");
+                "Once you analyze the position, we also provide the next best move based on the all of our data, and who's turn it is to move. (Note: internet access is required for best move)\n");
         builder.setPositiveButton("OK", (dialog, which) -> dialog.dismiss());
         builder.show();
     }

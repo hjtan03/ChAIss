@@ -567,7 +567,8 @@ public class HardActivity extends AppCompatActivity {
                 }
             } catch (Exception e) {
                 retries--;
-                runOnUiThread(() -> Toast.makeText(HardActivity.this, "API Error: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                /*runOnUiThread(() -> Toast.makeText(HardActivity.this, "API Error: " + e.getMessage(), Toast.LENGTH_LONG).show());*/
+                runOnUiThread(() -> Toast.makeText(HardActivity.this, "No internet access. Please connect to play hard bot.", Toast.LENGTH_LONG).show());
                 e.printStackTrace();
                 makeRandomMove();
             }
