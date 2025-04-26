@@ -32,6 +32,7 @@ import com.caverock.androidsvg.SVGParseException;
 import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
+import com.google.android.flexbox.FlexboxLayout;
 
 import android.content.SharedPreferences;
 
@@ -61,8 +62,8 @@ public class PlayActivity extends AppCompatActivity {
     private TextView capturedWhiteText, capturedBlackText;
     private List<String> capturedWhitePieces = new ArrayList<>();
     private List<String> capturedBlackPieces = new ArrayList<>();
-    private LinearLayout whiteCapturesLayout;
-    private LinearLayout blackCapturesLayout;
+    private FlexboxLayout whiteCapturesLayout;
+    private FlexboxLayout blackCapturesLayout;
     private PremoveManager premoveManager = new PremoveManager();
     private boolean boardFlipped = false;
     private boolean gameOver = false;

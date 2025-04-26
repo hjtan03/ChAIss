@@ -59,15 +59,19 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:srcCompat="@drawable/welcome_image" />
 
-            <LinearLayout
+            <com.google.android.flexbox.FlexboxLayout
                 android:id="@+id/whiteCapturesLayout"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
                 android:orientation="horizontal"
                 app:layout_constraintTop_toBottomOf="@+id/imageView3"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toEndOf="parent" />
+                app:layout_constraintEnd_toEndOf="parent"
+                app:flexWrap="wrap"
+                app:justifyContent="flex_start"
+                app:alignItems="center"/>
 
             <ImageView
                 android:id="@+id/chess_board"
@@ -81,15 +85,19 @@
                 app:layout_constraintDimensionRatio="1:1"
                 android:contentDescription="Chess Board" />
 
-            <LinearLayout
+            <com.google.android.flexbox.FlexboxLayout
                 android:id="@+id/blackCapturesLayout"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
                 android:orientation="horizontal"
                 app:layout_constraintTop_toBottomOf="@+id/chess_board"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toEndOf="parent" />
+                app:layout_constraintEnd_toEndOf="parent"
+                app:flexWrap="wrap"
+                app:justifyContent="flex_start"
+                app:alignItems="center"/>
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/move_feed_recycler_view"

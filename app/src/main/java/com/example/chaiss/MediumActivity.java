@@ -28,6 +28,7 @@ import com.caverock.androidsvg.SVGParseException;
 import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
+import com.google.android.flexbox.FlexboxLayout;
 
 import android.os.Handler;
 import android.os.Looper;
@@ -65,8 +66,8 @@ public class MediumActivity extends AppCompatActivity {
     private TextView capturedWhiteText, capturedBlackText;
     private List<String> capturedWhitePieces = new ArrayList<>();
     private List<String> capturedBlackPieces = new ArrayList<>();
-    private LinearLayout whiteCapturesLayout;
-    private LinearLayout blackCapturesLayout;
+    private FlexboxLayout whiteCapturesLayout;
+    private FlexboxLayout blackCapturesLayout;
     private boolean boardFlipped = false;
     private PremoveManager premoveManager = new PremoveManager();
     private boolean gameOver = false;
