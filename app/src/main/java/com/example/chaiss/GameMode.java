@@ -25,19 +25,6 @@ public class GameMode extends AppCompatActivity {
             }
         });
 
-        // 3D Mode Button
-        Button button3D = findViewById(R.id.button_3d);
-        button3D.setEnabled(true);
-        button3D.setAlpha(1.0f);
-        button3D.setText("3D Chess");
-        button3D.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(GameMode.this, CameraActivity.class);
-                startActivity(intent);
-            }
-        });
-
         // Home Button
         Button buttonHome = findViewById(R.id.button_home);
         buttonHome.setOnClickListener(new View.OnClickListener() {

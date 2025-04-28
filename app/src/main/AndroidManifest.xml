@@ -42,11 +42,6 @@
             android:name=".GameMode"
             android:exported="true" />
 
-        <!-- 3D Camera Activity -->
-        <activity
-            android:name=".CameraActivity"
-            android:exported="true" />
-
         <!-- Difficulties -->
         <activity
             android:name=".PlayActivity"
