@@ -18,10 +18,8 @@ import android.widget.Toast;
 import android.widget.LinearLayout;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-
-import androidx.recyclerview.widget.LinearLayoutManager; // ADDED FOR MOVE FEED
-import androidx.recyclerview.widget.RecyclerView;         // ADDED FOR MOVE FEED
-
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 import com.caverock.androidsvg.PreserveAspectRatio;
 import com.caverock.androidsvg.SVG;
 import com.caverock.androidsvg.SVGParseException;
@@ -29,7 +27,6 @@ import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
 import com.google.android.flexbox.FlexboxLayout;
-
 import android.os.Handler;
 import android.os.Looper;
 import java.util.ArrayList;
@@ -41,7 +38,6 @@ import androidx.core.content.res.ResourcesCompat;
 import android.graphics.Typeface;
 import android.graphics.Color;
 
-
 public class MediumActivity extends AppCompatActivity {
     private boolean userIsWhite;
     private Python py;
@@ -50,19 +46,14 @@ public class MediumActivity extends AppCompatActivity {
     private ImageView chessBoardImage;
     private String selectedSquare = null;
     private List<String> legalMoves = null;
-
     private View overlayContainer;
     private View overlayMenu;
-
     private SoundPool soundPool;
     private int moveSoundId;
-
-    // ADDED FOR MOVE FEED
     private RecyclerView moveFeedRecyclerView;
     private MoveFeedAdapter moveFeedAdapter;
     private List<MoveItem> moveFeedList;
     private int moveCounter = 1;
-
     private TextView capturedWhiteText, capturedBlackText;
     private List<String> capturedWhitePieces = new ArrayList<>();
     private List<String> capturedBlackPieces = new ArrayList<>();
@@ -71,8 +62,11 @@ public class MediumActivity extends AppCompatActivity {
     private boolean boardFlipped = false;
     private PremoveManager premoveManager = new PremoveManager();
     private boolean gameOver = false;
-
-
+    private ImageView dragPiece;
+    private boolean isDraggingPiece = false;
+    private float dragOffsetX = 0, dragOffsetY = 0;
+    private LockableScrollView scrollView;
+    private boolean isSoundEnabled;
 
     private static final Map<String, Integer> PIECE_IMAGES = new HashMap<>();
     static {
@@ -96,25 +90,24 @@ public class MediumActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // Using the same layout as PlayActivity
         setContentView(R.layout.activity_play);
-
+        scrollView = findViewById(R.id.scroll_container);
+        SharedPreferences prefs = getSharedPreferences("AppSettings", MODE_PRIVATE);
+        isSoundEnabled = prefs.getBoolean("soundEnabled", true);
         if (!Python.isStarted()) {
             Python.start(new AndroidPlatform(this));
         }
         py = Python.getInstance();
         chessLogic = py.getModule("chess_logic");
-
         capturedWhiteText = findViewById(R.id.capturedWhiteText);
         capturedBlackText = findViewById(R.id.capturedBlackText);
-
         whiteCapturesLayout = findViewById(R.id.whiteCapturesLayout);
         blackCapturesLayout = findViewById(R.id.blackCapturesLayout);
-
         chessBoardImage = findViewById(R.id.chess_board);
         ImageView backArrow = findViewById(R.id.back_arrow);
-
-        // Initialize SoundPool
+        dragPiece = new ImageView(this);
+        addContentView(dragPiece, new LinearLayout.LayoutParams(0, 0));
+        dragPiece.setVisibility(View.GONE);
         AudioAttributes audioAttributes = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_GAME)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -124,27 +117,63 @@ public class MediumActivity extends AppCompatActivity {
                 .setAudioAttributes(audioAttributes)
                 .build();
         moveSoundId = soundPool.load(this, R.raw.piece_move, 1);
-
         backArrow.setOnClickListener(v -> finish());
-
         currentFEN = chessLogic.callAttr("create_board").toString();
         updateBoard();
-
         chessBoardImage.setOnTouchListener((v, event) -> {
-            if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                handleTouch(event.getX(), event.getY());
-                return true;
+            switch (event.getAction()) {
+                case MotionEvent.ACTION_DOWN:
+                    if (scrollView != null) {
+                        scrollView.setScrollingEnabled(false);
+                    }
+                    handleTouch(event.getX(), event.getY());
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    if (selectedSquare != null) {
+                        if (!isDraggingPiece) {
+                            int pieceSize = chessBoardImage.getWidth() / 8;
+                            String piece = getPieceAtSquare(selectedSquare);
+                            if (piece != null && PIECE_IMAGES.containsKey(piece)) {
+                                dragPiece.setImageResource(PIECE_IMAGES.get(piece));
+                            }
+                            dragPiece.getLayoutParams().width = pieceSize;
+                            dragPiece.getLayoutParams().height = pieceSize;
+                            dragPiece.requestLayout();
+                            dragPiece.setVisibility(View.VISIBLE);
+                            isDraggingPiece = true;
+                        }
+                        dragPiece.setX(event.getRawX() - pieceSize() / 2);
+                        dragPiece.setY(event.getRawY() - pieceSize() / 2);
+                    }
+                    break;
+                case MotionEvent.ACTION_UP:
+                    if (scrollView != null) {
+                        scrollView.setScrollingEnabled(true);
+                    }
+                    if (isDraggingPiece) {
+                        isDraggingPiece = false;
+                        dragPiece.setVisibility(View.GONE);
+                        String destinationSquare = getSquareFromTouch(event.getX(), event.getY());
+                        if (destinationSquare != null && selectedSquare != null) {
+                            if (isPawnPromotion(selectedSquare, destinationSquare)) {
+                                showPromotionDialog(selectedSquare + destinationSquare);
+                            } else {
+                                makeMove(selectedSquare + destinationSquare);
+                            }
+                        }
+                        selectedSquare = null;
+                        legalMoves = null;
+                        updateBoard();
+                    }
+                    break;
             }
-            return false;
+            return true;
         });
-
         overlayContainer = findViewById(R.id.overlay_container);
         overlayMenu = findViewById(R.id.overlay_menu);
-
         Button btnSettings = findViewById(R.id.btn_settings);
         Button btnMainMenu = findViewById(R.id.btn_main_menu);
         ImageView optionsButton = findViewById(R.id.options_button);
-
         optionsButton.setOnClickListener(v -> {
             if (overlayContainer.getVisibility() == View.VISIBLE) {
                 overlayContainer.setVisibility(View.GONE);
@@ -154,7 +183,6 @@ public class MediumActivity extends AppCompatActivity {
         });
         overlayContainer.setOnClickListener(v -> overlayContainer.setVisibility(View.GONE));
         overlayMenu.setOnClickListener(v -> {});
-
         btnSettings.setOnClickListener(v -> {
             Intent intent = new Intent(MediumActivity.this, SettingsActivity.class);
             startActivity(intent);
@@ -165,14 +193,11 @@ public class MediumActivity extends AppCompatActivity {
             startActivity(intent);
             finish();
         });
-
-        // ADDED FOR MOVE FEED: Initialize RecyclerView and Adapter
         moveFeedRecyclerView = findViewById(R.id.move_feed_recycler_view);
         moveFeedList = new ArrayList<>();
         moveFeedAdapter = new MoveFeedAdapter(moveFeedList);
         moveFeedRecyclerView.setAdapter(moveFeedAdapter);
         moveFeedRecyclerView.setLayoutManager(new LinearLayoutManager(this));
-
         showColorSelectionDialog();
     }
 
@@ -184,7 +209,6 @@ public class MediumActivity extends AppCompatActivity {
                 .setPositiveButton("Rematch", (d, w) -> startRematch())
                 .setNegativeButton("Exit", null)
                 .create();
-
         dialog.setOnShowListener(dlg -> {
             Typeface font = ResourcesCompat.getFont(this, R.font.joti_one);
             Window win = dialog.getWindow();
@@ -192,7 +216,6 @@ public class MediumActivity extends AppCompatActivity {
                 win.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
                 win.setBackgroundDrawableResource(android.R.color.black);
             }
-
             TextView title = dialog.findViewById(
                     getResources().getIdentifier("alertTitle", "id", "android"));
             if (title != null) {
@@ -204,7 +227,6 @@ public class MediumActivity extends AppCompatActivity {
                 msg.setTextColor(Color.WHITE);
                 msg.setTypeface(font);
             }
-
             Button positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
             Button negative = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
 
@@ -221,14 +243,12 @@ public class MediumActivity extends AppCompatActivity {
         dialog.show();
     }
 
-
     private void startRematch() {
         gameOver = false;
         currentFEN = chessLogic.callAttr("create_board").toString();
         selectedSquare = null;
         legalMoves = null;
         updateBoard();
-        // ADDED FOR MOVE FEED: Clear feed and reset counter
         if (moveFeedAdapter != null) {
             moveFeedAdapter.clearMoves();
         }
@@ -337,21 +357,15 @@ public class MediumActivity extends AppCompatActivity {
         int sizeInDp = 20;
         float scale = getResources().getDisplayMetrics().density;
         int sizeInPx = (int) (sizeInDp * scale + 0.5f);
-
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(sizeInPx, sizeInPx);
         pieceImage.setLayoutParams(params);
         pieceImage.setAdjustViewBounds(true);
         pieceImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
-
-        // uppercase = White piece; that means Black captured it
         boolean whitePiece = Character.isUpperCase(capturedSymbol.charAt(0));
-
         if ((whitePiece && !boardFlipped) || (!whitePiece && boardFlipped)) {
-            // White captured, show on top
             capturedWhitePieces.add(capturedSymbol);
             whiteCapturesLayout.addView(pieceImage);
         } else {
-            // Black captured, show on bottom
             capturedBlackPieces.add(capturedSymbol);
             blackCapturesLayout.addView(pieceImage);
         }
@@ -414,27 +428,22 @@ public class MediumActivity extends AppCompatActivity {
     private String getSquareFromTouch(float x, float y) {
         int[] location = new int[2];
         chessBoardImage.getLocationOnScreen(location);
-
         int boardLeft = location[0];
         int boardTop = location[1];
         int boardSize = chessBoardImage.getWidth(); // assumes square board
-
         float localX = x;
         float localY = y;
-
         int squareSize = boardSize / 8;
         int col = (int) (localX / squareSize);
         int row = (int) (localY / squareSize);
-
         if (col < 0 || col > 7 || row < 0 || row > 7) {
             return null;
         }
-
         if (boardFlipped) {
             col = 7 - col;
-            row = row; // top is rank 8
+            row = row;
         } else {
-            row = 7 - row; // bottom is rank 1
+            row = 7 - row;
         }
 
         char file = (char) ('a' + col);
@@ -443,7 +452,6 @@ public class MediumActivity extends AppCompatActivity {
         Log.d("TouchSquare", "Touched: file=" + file + ", rank=" + rank + " -> " + file + rank);
         return "" + file + rank;
     }
-
 
     private void updateBoard() {
         new Thread(() -> {
@@ -458,7 +466,6 @@ public class MediumActivity extends AppCompatActivity {
                 if (premoveManager.hasPremove()) {
                     String premoveStr = premoveManager.getPremove();
                     if (premoveStr != null && premoveStr.length() >= 4) {
-                        // The first two characters are the from-square, and the next two the to-square.
                         premove = new String[] { premoveStr.substring(0, 2), premoveStr.substring(2, 4) };
                     }
                 }
@@ -558,29 +565,20 @@ public class MediumActivity extends AppCompatActivity {
                 })
                 .setCancelable(false)
                 .create();
-
         dialog.setOnShowListener(dialogInterface -> {
             Typeface jotiFont = ResourcesCompat.getFont(this, R.font.joti_one);
-
-            // Set background color
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.black);
-
-            // Title font + color
             int titleId = getResources().getIdentifier("alertTitle", "id", "android");
             TextView title = dialog.findViewById(titleId);
             if (title != null) {
                 title.setTextColor(Color.WHITE);
                 title.setTypeface(jotiFont);
             }
-
-            // Message font + color
             TextView message = dialog.findViewById(android.R.id.message);
             if (message != null) {
                 message.setTextColor(Color.WHITE);
                 message.setTypeface(jotiFont);
             }
-
-            // Button font + color
             Button positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
             Button negativeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
             if (positiveButton != null) {
@@ -596,16 +594,77 @@ public class MediumActivity extends AppCompatActivity {
         dialog.show();
     }
 
-
     private void startGame() {
         currentFEN = chessLogic.callAttr("create_board").toString();
         updateBoard();
         chessBoardImage.setOnTouchListener((v, event) -> {
-            if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                handleTouch(event.getX(), event.getY());
-                return true;
+            switch (event.getAction()) {
+                case MotionEvent.ACTION_DOWN:
+                    if (scrollView != null) {
+                        scrollView.setScrollingEnabled(false);
+                    }
+                    handleTouch(event.getX(), event.getY());
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    if (selectedSquare != null) {
+                        if (!isDraggingPiece) {
+                            int pieceSize = chessBoardImage.getWidth() / 8;
+                            String piece = getPieceAtSquare(selectedSquare);
+                            if (piece != null && PIECE_IMAGES.containsKey(piece)) {
+                                dragPiece.setImageResource(PIECE_IMAGES.get(piece));
+                            }
+                            dragPiece.getLayoutParams().width = pieceSize;
+                            dragPiece.getLayoutParams().height = pieceSize;
+                            dragPiece.requestLayout();
+                            dragPiece.setAlpha(0.8f);
+                            dragPiece.bringToFront();
+                            dragPiece.setVisibility(View.VISIBLE);
+                            dragPiece.setScaleX(1.1f);
+                            dragPiece.setScaleY(1.1f);
+                            dragPiece.setAlpha(0.8f);
+                            isDraggingPiece = true;
+                        }
+                        int[] boardLocation = new int[2];
+                        chessBoardImage.getLocationOnScreen(boardLocation);
+                        float boardX = boardLocation[0];
+                        float boardY = boardLocation[1];
+                        float fingerX = boardX + event.getX();
+                        float fingerY = boardY + event.getY();
+                        dragPiece.setX(fingerX - pieceSize() / 2);
+                        dragPiece.setY(fingerY - pieceSize() / 2 - (pieceSize() * 2.4f));
+                    }
+                    break;
+                case MotionEvent.ACTION_UP:
+                    if (scrollView != null) {
+                        scrollView.setScrollingEnabled(true);
+                    }
+                    if (isDraggingPiece) {
+                        isDraggingPiece = false;
+                        dragPiece.setVisibility(View.GONE);
+                        dragPiece.setScaleX(1f);
+                        dragPiece.setScaleY(1f);
+                        dragPiece.setAlpha(1f);
+                        String destinationSquare = getSquareFromTouch(event.getX(), event.getY());
+                        if (destinationSquare != null && selectedSquare != null) {
+                            if (isBotTurn()) {
+                                String premove = selectedSquare + destinationSquare;
+                                premoveManager.setPremove(selectedSquare, destinationSquare);
+                                Toast.makeText(this, "Premove set: " + premove, Toast.LENGTH_SHORT).show();
+                            } else {
+                                if (isPawnPromotion(selectedSquare, destinationSquare)) {
+                                    showPromotionDialog(selectedSquare + destinationSquare);
+                                } else {
+                                    makeMove(selectedSquare + destinationSquare);
+                                }
+                            }
+                        }
+                        selectedSquare = null;
+                        legalMoves = null;
+                        updateBoard();
+                    }
+                    break;
             }
-            return false;
+            return true;
         });
     }
     private void checkAndPlayPremove() {
@@ -632,11 +691,29 @@ public class MediumActivity extends AppCompatActivity {
             updateBoard();
         }
     }
-
-
     private boolean isBotTurn() {
         char currentTurn = currentFEN.split(" ")[1].charAt(0);
         Log.d("ChessApp", "isBotTurn() called: currentTurn = " + currentTurn);
         return (userIsWhite && currentTurn == 'b') || (!userIsWhite && currentTurn == 'w');
+    }
+    private int pieceSize() {
+        return chessBoardImage.getWidth() / 8;
+    }
+    private String getPieceAtSquare(String square) {
+        try {
+            PyObject result = chessLogic.callAttr("get_piece_at", currentFEN, square);
+            String piece = result.toString();
+            if (piece.isEmpty() || piece.equals("None")) {
+                return null;
+            }
+            return piece;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+    private int getBoardTopPadding() {
+        int[] boardLocation = new int[2];
+        chessBoardImage.getLocationOnScreen(boardLocation);
+        return boardLocation[1];
     }
 }

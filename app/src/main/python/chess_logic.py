@@ -1,5 +1,4 @@
 # This file handles chess board creation, move logic, board evaluation, and AI move generation.
-
 import chess
 import chess.svg
 import random
@@ -125,17 +124,6 @@ def is_pawn(fen, square):
     piece = board.piece_at(chess.parse_square(square))
     return piece is not None and piece.symbol().lower() == 'p'
 
-# Returns a random legal move from the current board position.
-def get_random_move(fen):
-    board = chess.Board(fen)
-    legal_moves = list(board.legal_moves)
-
-    if not legal_moves:
-        return None
-
-    random_move = random.choice(legal_moves)
-    return random_move.uci()
-
 # Evaluates the board position based on material and center control.
 def evaluate_board(board):
     value = 0
@@ -194,3 +182,26 @@ def get_piece_at(fen, square):
     if piece is None:
         return None
     return piece.symbol()
+
+# Medium difficulty common openings
+OPENING_BOOK = {
+    "startpos_w": [
+        ["e2e4", "g1f3", "d2d4"],
+        ["d2d4", "c2c4", "g1f3"],  # qeen's gambit
+        ["c2c4", "g1f3", "d2d4"]   # english opening
+    ],
+    "startpos_b": [
+        ["e7e5", "g8f6", "d7d6"],
+        ["c7c5", "d7d6", "g8f6"],  # sicilian
+        ["e7e6", "d7d5", "g8f6"]   # french defense
+    ]
+}
+
+piece_values = {
+    chess.PAWN: 1,
+    chess.KNIGHT: 3,
+    chess.BISHOP: 3.2,
+    chess.ROOK: 5,
+    chess.QUEEN: 9,
+    chess.KING: 0
+}
