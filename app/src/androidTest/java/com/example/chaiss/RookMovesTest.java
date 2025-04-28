@@ -22,7 +22,7 @@ public class RookMovesTest {
 
         String[] expectedMoves = {
                 // Horizontal moves along the 1st rank
-                "h8g8", "h8f8", "h8e8", "h8d8", "h8c8", "h8b8", "h8a7",
+                "h8g8", "h8f8", "h8e8", "h8d8", "h8c8", "h8b8", "h8a8",
                 // Vertical moves along the a-file
                 "h8h7", "h8h6", "h8h5", "h8h4", "h8h3", "h8h2", "h8h1"
         };
