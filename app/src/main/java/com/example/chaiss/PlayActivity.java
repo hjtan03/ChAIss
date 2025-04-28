@@ -52,6 +52,9 @@ public class PlayActivity extends AppCompatActivity {
     private List<String> legalMoves = null;
     private View overlayContainer;
     private View overlayMenu;
+    private ImageView dragPiece;
+    private boolean isDraggingPiece = false;
+    private float dragOffsetX = 0, dragOffsetY = 0;
     private SoundPool soundPool;
     private int moveSoundId;
     private boolean isSoundEnabled;
@@ -106,6 +109,10 @@ public class PlayActivity extends AppCompatActivity {
         chessBoardImage = findViewById(R.id.chess_board);
         ImageView backArrow = findViewById(R.id.back_arrow);
 
+        dragPiece = new ImageView(this);
+        addContentView(dragPiece, new LinearLayout.LayoutParams(0, 0));
+        dragPiece.setVisibility(View.GONE);
+
         AudioAttributes audioAttributes = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_GAME)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -123,11 +130,46 @@ public class PlayActivity extends AppCompatActivity {
         updateBoard();
 
         chessBoardImage.setOnTouchListener((v, event) -> {
-            if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                handleTouch(event.getX(), event.getY());
-                return true;
+            switch (event.getAction()) {
+                case MotionEvent.ACTION_DOWN:
+                    handleTouch(event.getX(), event.getY());
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    if (selectedSquare != null) {
+                        if (!isDraggingPiece) {
+                            int pieceSize = chessBoardImage.getWidth() / 8;
+                            String piece = getPieceAtSquare(selectedSquare);
+                            if (piece != null && PIECE_IMAGES.containsKey(piece)) {
+                                dragPiece.setImageResource(PIECE_IMAGES.get(piece));
+                            }                            dragPiece.getLayoutParams().width = pieceSize;
+                            dragPiece.getLayoutParams().height = pieceSize;
+                            dragPiece.requestLayout();
+                            dragPiece.setVisibility(View.VISIBLE);
+                            isDraggingPiece = true;
+                        }
+                        dragPiece.setX(event.getRawX() - pieceSize() / 2);
+                        dragPiece.setY(event.getRawY() - pieceSize() / 2);
+                    }
+                    break;
+                case MotionEvent.ACTION_UP:
+                    if (isDraggingPiece) {
+                        isDraggingPiece = false;
+                        dragPiece.setVisibility(View.GONE);
+                        String destinationSquare = getSquareFromTouch(event.getX(), event.getY());
+                        if (destinationSquare != null && selectedSquare != null) {
+                            if (isPawnPromotion(selectedSquare, destinationSquare)) {
+                                showPromotionDialog(selectedSquare + destinationSquare);
+                            } else {
+                                makeMove(selectedSquare + destinationSquare);
+                            }
+                        }
+                        selectedSquare = null;
+                        legalMoves = null;
+                        updateBoard();
+                    }
+                    break;
             }
-            return false;
+            return true;
         });
 
         overlayContainer = findViewById(R.id.overlay_container);
@@ -167,6 +209,7 @@ public class PlayActivity extends AppCompatActivity {
 
         showColorSelectionDialog();
     }
+
 
     private void showGameOverDialog(String result) {
         gameOver = true;
@@ -530,16 +573,90 @@ public class PlayActivity extends AppCompatActivity {
         currentFEN = chessLogic.callAttr("create_board").toString();
         updateBoard();
         chessBoardImage.setOnTouchListener((v, event) -> {
-            if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                handleTouch(event.getX(), event.getY());
-                return true;
+            switch (event.getAction()) {
+                case MotionEvent.ACTION_DOWN:
+                    handleTouch(event.getX(), event.getY());
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    if (selectedSquare != null) {
+                        if (!isDraggingPiece) {
+                            int pieceSize = chessBoardImage.getWidth() / 8;
+                            String piece = getPieceAtSquare(selectedSquare);
+                            if (piece != null && PIECE_IMAGES.containsKey(piece)) {
+                                dragPiece.setImageResource(PIECE_IMAGES.get(piece));
+                            }
+                            dragPiece.getLayoutParams().width = pieceSize;
+                            dragPiece.getLayoutParams().height = pieceSize;
+                            dragPiece.requestLayout();
+                            dragPiece.setAlpha(0.8f);
+                            dragPiece.bringToFront();
+                            dragPiece.setVisibility(View.VISIBLE);
+                            dragPiece.setScaleX(1.1f);
+                            dragPiece.setScaleY(1.1f);
+                            dragPiece.setAlpha(0.8f);
+                            isDraggingPiece = true;
+                        }
+                        int[] boardLocation = new int[2];
+                        chessBoardImage.getLocationOnScreen(boardLocation);
+                        float boardY = boardLocation[0];
+
+                        dragPiece.setX(event.getRawX() - pieceSize() / 2);
+                        dragPiece.setY(event.getRawY() - boardY - 250);
+                    }
+                    break;
+                case MotionEvent.ACTION_UP:
+                    if (isDraggingPiece) {
+                        isDraggingPiece = false;
+                        dragPiece.setVisibility(View.GONE);
+                        dragPiece.setScaleX(1f);
+                        dragPiece.setScaleY(1f);
+                        dragPiece.setAlpha(1f);
+                        String destinationSquare = getSquareFromTouch(event.getX(), event.getY());
+                        if (destinationSquare != null && selectedSquare != null) {
+                            if (isBotTurn()) {
+                                String premove = selectedSquare + destinationSquare;
+                                premoveManager.setPremove(selectedSquare, destinationSquare);
+                                Toast.makeText(this, "Premove set: " + premove, Toast.LENGTH_SHORT).show();
+                            } else {
+                                if (isPawnPromotion(selectedSquare, destinationSquare)) {
+                                    showPromotionDialog(selectedSquare + destinationSquare);
+                                } else {
+                                    makeMove(selectedSquare + destinationSquare);
+                                }
+                            }
+                        }
+                        selectedSquare = null;
+                        legalMoves = null;
+                        updateBoard();
+                    }
+                    break;
             }
-            return false;
+            return true;
         });
     }
 
     private boolean isBotTurn() {
         char currentTurn = currentFEN.split(" ")[1].charAt(0);
         return (userIsWhite && currentTurn=='b') || (!userIsWhite && currentTurn=='w');
+    }
+    private int pieceSize() {
+        return chessBoardImage.getWidth() / 8;
+    }
+    private String getPieceAtSquare(String square) {
+        try {
+            PyObject result = chessLogic.callAttr("get_piece_at", currentFEN, square);
+            String piece = result.toString();
+            if (piece.isEmpty() || piece.equals("None")) {
+                return null;
+            }
+            return piece;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+    private int getBoardTopPadding() {
+        int[] boardLocation = new int[2];
+        chessBoardImage.getLocationOnScreen(boardLocation);
+        return boardLocation[1];
     }
 }
