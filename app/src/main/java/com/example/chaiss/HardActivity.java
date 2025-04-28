@@ -418,7 +418,7 @@ public class HardActivity extends AppCompatActivity {
             if (!capturedSymbol.isEmpty()) {
                 handleCapturedPiece(capturedSymbol);
             }
-            if (soundPool != null) {
+            if (isSoundEnabled && soundPool != null) {
                 soundPool.play(moveSoundId, 1, 1, 0, 0, 1);
             }
             String currentPlayer = (moveCounter % 2 == 1) ? "White" : "Black";
@@ -776,17 +776,15 @@ public class HardActivity extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
 
         if (requestCode == 1) {
-            // Refresh board theme
             updateBoard();
 
-            // Refresh sound setting
+            // RELOAD SOUND SETTING
             SharedPreferences prefs = getSharedPreferences("AppSettings", MODE_PRIVATE);
             isSoundEnabled = prefs.getBoolean("soundEnabled", true);
 
             Toast.makeText(this, "Settings updated!", Toast.LENGTH_SHORT).show();
         }
     }
-
 
     private boolean isBotTurn() {
         char currentTurn = currentFEN.split(" ")[1].charAt(0);

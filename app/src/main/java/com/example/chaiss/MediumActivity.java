@@ -399,7 +399,7 @@ public class MediumActivity extends AppCompatActivity {
                 handleCapturedPiece(capturedSymbol);
             }
 
-            if (moveSoundId != 0) {
+            if (isSoundEnabled && moveSoundId != 0) {
                 soundPool.play(moveSoundId, 1, 1, 0, 0, 1);
             }
             String currentPlayer = (moveCounter % 2 == 1) ? "White" : "Black";
@@ -430,10 +430,9 @@ public class MediumActivity extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
 
         if (requestCode == 1) {
-            // Refresh board theme
             updateBoard();
 
-            // Refresh sound setting
+            // FIX: re-read the sound setting
             SharedPreferences prefs = getSharedPreferences("AppSettings", MODE_PRIVATE);
             isSoundEnabled = prefs.getBoolean("soundEnabled", true);
 
