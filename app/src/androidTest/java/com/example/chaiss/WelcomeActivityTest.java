@@ -13,6 +13,7 @@ import androidx.test.ext.junit.rules.ActivityScenarioRule;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.espresso.intent.Intents;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -29,6 +30,12 @@ public class WelcomeActivityTest {
     public void setup() {
         Intents.init();
     }
+
+    @After
+    public void tearDown() {
+        Intents.release();
+    }
+
 
     @Test
     public void testTapAnywhereNavigatesToMainMenu() {
