@@ -55,4 +55,26 @@ public class MediumActivityButtonsTest {
         Espresso.onView(withId(R.id.btn_settings)).check(matches(isDisplayed()));
         Espresso.onView(withId(R.id.btn_main_menu)).check(matches(isDisplayed()));
     }
+
+    @Test
+    public void testBackButtonWorks_Medium() {
+        Espresso.onView(withText("White")).perform(click());
+        Espresso.onView(withId(R.id.back_arrow)).check(matches(isDisplayed()));
+        Espresso.onView(withId(R.id.back_arrow)).perform(click());
+    }
+
+    @Test
+    public void testOptionsMenuSettings_Medium() {
+        Espresso.onView(withText("Black")).perform(click());
+        Espresso.onView(withId(R.id.options_button)).perform(click());
+        Espresso.onView(withText("Settings")).perform(click());
+    }
+
+    @Test
+    public void testOptionsMenuMainMenu_Medium() {
+        Espresso.onView(withText("Black")).perform(click());
+        Espresso.onView(withId(R.id.options_button)).perform(click());
+        Espresso.onView(withText("Main Menu")).perform(click());
+    }
+
 }
