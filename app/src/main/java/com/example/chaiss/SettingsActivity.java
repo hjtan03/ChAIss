@@ -1,4 +1,4 @@
-// handles user settings like sound on/off toggle and board customization
+// Handles user settings like sound on/off toggle and board customization
 
 package com.example.chaiss;
 
@@ -24,35 +24,42 @@ public class SettingsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings);
 
-        // Receive the FEN from AnalysisActivity
+        // receive the FEN from AnalysisActivity (if coming from there)
         fen = getIntent().getStringExtra("fen");
 
+        // load shared preferences to check if sound is enabled
         preferences = getSharedPreferences("AppSettings", Context.MODE_PRIVATE);
         isSoundOn = preferences.getBoolean("soundEnabled", true);
 
+        // initialize buttons
         soundButton = findViewById(R.id.button3);
         customizeBoardButton = findViewById(R.id.button4);
+
+        // set the correct sound button text initially
         updateSoundButtonText();
 
+        // toggle sound setting when sound button is clicked
         soundButton.setOnClickListener(v -> {
-            isSoundOn = !isSoundOn;
+            isSoundOn = !isSoundOn; // flip the sound state
             SharedPreferences.Editor editor = preferences.edit();
             editor.putBoolean("soundEnabled", isSoundOn);
             editor.apply();
             updateSoundButtonText();
         });
 
+        // open CustomizeBoardActivity when customize button is clicked
         customizeBoardButton.setOnClickListener(view -> {
             Intent intent = new Intent(SettingsActivity.this, CustomizeBoardActivity.class);
             startActivity(intent);
         });
 
+        // back button (top left arrow) clicked
         ImageButton backButton = findViewById(R.id.imageButton3);
         backButton.setOnClickListener(v -> {
             Intent result = new Intent();
-            result.putExtra("fen", fen);
+            result.putExtra("fen", fen); // pass back the FEN if needed
             setResult(RESULT_OK, result);
-            finish();
+            finish(); // close the settings screen
         });
     }
 
@@ -60,12 +67,12 @@ public class SettingsActivity extends AppCompatActivity {
     @Override
     public void onBackPressed() {
         Intent result = new Intent();
-        result.putExtra("fen", fen);
+        result.putExtra("fen", fen); // pass back the FEN
         setResult(RESULT_OK, result);
-        super.onBackPressed();
+        super.onBackPressed(); // handle normal back behavior
     }
 
-    // updates the sound button text based on current sound setting
+    // updates the sound button text based on whether sound is on or off
     private void updateSoundButtonText() {
         soundButton.setText(isSoundOn ? "Sound: ON" : "Sound: OFF");
     }
