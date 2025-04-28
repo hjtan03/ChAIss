@@ -201,3 +201,9 @@ def get_random_move(fen):
     board = chess.Board(fen)
     legal_moves = list(board.legal_moves)
     return random.choice(legal_moves).uci() if legal_moves else None
+def get_piece_at(fen, square):
+    board = chess.Board(fen)
+    piece = board.piece_at(chess.SQUARE_NAMES.index(square))
+    if piece is None:
+        return None
+    return piece.symbol()
