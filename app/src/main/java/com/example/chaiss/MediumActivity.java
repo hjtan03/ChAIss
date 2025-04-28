@@ -185,7 +185,7 @@ public class MediumActivity extends AppCompatActivity {
         overlayMenu.setOnClickListener(v -> {});
         btnSettings.setOnClickListener(v -> {
             Intent intent = new Intent(MediumActivity.this, SettingsActivity.class);
-            startActivity(intent);
+            startActivityForResult(intent, 1);
             overlayContainer.setVisibility(View.GONE);
         });
         btnMainMenu.setOnClickListener(v -> {
@@ -422,6 +422,16 @@ public class MediumActivity extends AppCompatActivity {
             selectedSquare = null;
             legalMoves = null;
             updateBoard();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == 1) {
+            updateBoard();
+            Toast.makeText(this, "Board theme updated!", Toast.LENGTH_SHORT).show();
         }
     }
 

@@ -201,7 +201,7 @@ public class HardActivity extends AppCompatActivity {
         overlayMenu.setOnClickListener(v -> {});
         btnSettings.setOnClickListener(v -> {
             Intent intent = new Intent(HardActivity.this, SettingsActivity.class);
-            startActivity(intent);
+            startActivityForResult(intent, 1);
             overlayContainer.setVisibility(View.GONE);
         });
         btnMainMenu.setOnClickListener(v -> {
@@ -770,6 +770,17 @@ public class HardActivity extends AppCompatActivity {
             updateBoard();
         }
     }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == 1) {
+            updateBoard();
+            Toast.makeText(this, "Board theme updated!", Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private boolean isBotTurn() {
         char currentTurn = currentFEN.split(" ")[1].charAt(0);
         Log.d("ChessApp", "isBotTurn() called: currentTurn = " + currentTurn);
