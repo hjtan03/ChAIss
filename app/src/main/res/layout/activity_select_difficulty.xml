@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+layout for the select difficulty screen
+includes back button, settings button, difficulty buttons, and a board preview
+-->
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -8,6 +12,7 @@
     android:background="#852221"
     tools:context=".GameMode">
 
+    <!-- ScrollView to allow scrolling if needed -->
     <ScrollView
         android:id="@+id/scroll_view_difficulty"
         android:layout_width="match_parent"
@@ -18,6 +23,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
+            <!-- Top navigation buttons: Back and Settings -->
             <ImageButton
                 android:id="@+id/imageButtonBack"
                 android:layout_width="48dp"
@@ -38,6 +44,7 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 android:layout_margin="8dp"/>
 
+            <!-- Center column containing title, board preview, and difficulty buttons -->
             <LinearLayout
                 android:id="@+id/center_column_difficulty"
                 android:layout_width="0dp"
@@ -61,6 +68,7 @@
                     android:textSize="34sp"
                     android:layout_marginTop="16dp" />
 
+                <!-- Board Preview Image -->
                 <ImageView
                     android:id="@+id/boardPreviewImage"
                     android:layout_width="300dp"
@@ -68,6 +76,7 @@
                     android:layout_marginTop="16dp"
                     android:src="@drawable/chessboard" />
 
+                <!-- Difficulty Selection Buttons -->
                 <Button
                     android:id="@+id/btn_easy"
                     style="@style/MenuButton"

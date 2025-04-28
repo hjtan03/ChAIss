@@ -1,3 +1,5 @@
+// handles the screen where users choose the game difficulty (easy, medium, hard) and access settings
+
 package com.example.chaiss;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -15,6 +17,7 @@ public class SelectDifficultyActivity extends AppCompatActivity {
     private ImageButton btnBack, btnSettings;
     private ImageView boardPreviewImage;
 
+    // called when the activity is first created
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -40,15 +43,20 @@ public class SelectDifficultyActivity extends AppCompatActivity {
         updateBoardPreview();
     }
 
+    // called when the activity comes back to the foreground
     @Override
     protected void onResume() {
         super.onResume();
         updateBoardPreview();
     }
+
+    // opens the selected difficulty activity
     private void openActivity(Class<?> activityClass) {
         Intent intent = new Intent(SelectDifficultyActivity.this, activityClass);
         startActivity(intent);
     }
+
+    // updates the board preview image based on selected theme
     private void updateBoardPreview() {
         SharedPreferences prefs = getSharedPreferences("AppSettings", MODE_PRIVATE);
         String currentTheme = prefs.getString("boardTheme", "classic");

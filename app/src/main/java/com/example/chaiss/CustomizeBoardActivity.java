@@ -1,3 +1,5 @@
+// allows user to preview and select a chessboard theme (classic, blue, or green) and saves their choice
+
 package com.example.chaiss;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -18,6 +20,7 @@ public class CustomizeBoardActivity extends AppCompatActivity {
     private Button btnSaveTheme;
     private ImageButton imageButtonBack;
 
+    // called when the customize board screen is created
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);

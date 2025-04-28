@@ -414,17 +414,6 @@ public class PlayActivity extends AppCompatActivity {
             legalMoves = null;
             updateBoard();
 
-            chessBoardImage.animate()
-                    .scaleX(1.05f)
-                    .scaleY(1.05f)
-                    .setDuration(100)
-                    .withEndAction(() -> chessBoardImage.animate()
-                            .scaleX(1.0f)
-                            .scaleY(1.0f)
-                            .setDuration(100)
-                            .start())
-                    .start();
-
             if (isBotTurn()) new Handler(Looper.getMainLooper()).postDelayed(this::makeRandomAIMove,2000);
         } catch (Exception e) {
             Toast.makeText(this, "Invalid move", Toast.LENGTH_SHORT).show();

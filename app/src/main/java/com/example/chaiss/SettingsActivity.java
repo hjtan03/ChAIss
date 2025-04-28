@@ -1,3 +1,5 @@
+// handles user settings like sound on/off toggle and board customization
+
 package com.example.chaiss;
 
 import android.content.Context;
@@ -16,6 +18,7 @@ public class SettingsActivity extends AppCompatActivity {
     private boolean isSoundOn;
     private String fen;
 
+    // called when the settings activity is created
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -53,6 +56,7 @@ public class SettingsActivity extends AppCompatActivity {
         });
     }
 
+    // called when user presses Android back button
     @Override
     public void onBackPressed() {
         Intent result = new Intent();
@@ -61,6 +65,7 @@ public class SettingsActivity extends AppCompatActivity {
         super.onBackPressed();
     }
 
+    // updates the sound button text based on current sound setting
     private void updateSoundButtonText() {
         soundButton.setText(isSoundOn ? "Sound: ON" : "Sound: OFF");
     }
