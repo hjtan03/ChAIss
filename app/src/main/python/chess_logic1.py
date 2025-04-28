@@ -221,3 +221,13 @@ def get_piece_at(fen, square):
     if piece is None:
         return None
     return piece.symbol()
+def get_legal_moves_from_square(fen, square):
+    board = chess.Board(fen)
+    moves = []
+    for move in board.legal_moves:
+        if chess.square_name(move.from_square) == square:
+            moves.append(move.uci())
+    return moves
+def piece_value(piece):
+    values = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5, chess.QUEEN: 9}
+    return values.get(piece.piece_type, 0) * (1 if piece.color == chess.WHITE else -1)
