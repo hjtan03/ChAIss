@@ -44,6 +44,7 @@ import java.util.Random;
 
 public class PlayActivity extends AppCompatActivity {
     private boolean userIsWhite;
+    private LockableScrollView scrollView;
     private Python py;
     private PyObject chessLogic;
     private String currentFEN;
@@ -92,6 +93,8 @@ public class PlayActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_play);
 
+        scrollView = findViewById(R.id.scroll_container);
+
         SharedPreferences prefs = getSharedPreferences("AppSettings", MODE_PRIVATE);
         isSoundEnabled = prefs.getBoolean("soundEnabled", true);
 
@@ -132,8 +135,12 @@ public class PlayActivity extends AppCompatActivity {
         chessBoardImage.setOnTouchListener((v, event) -> {
             switch (event.getAction()) {
                 case MotionEvent.ACTION_DOWN:
+                    if (scrollView != null) {
+                        scrollView.setScrollingEnabled(false);
+                    }
                     handleTouch(event.getX(), event.getY());
                     break;
+
                 case MotionEvent.ACTION_MOVE:
                     if (selectedSquare != null) {
                         if (!isDraggingPiece) {
@@ -141,7 +148,8 @@ public class PlayActivity extends AppCompatActivity {
                             String piece = getPieceAtSquare(selectedSquare);
                             if (piece != null && PIECE_IMAGES.containsKey(piece)) {
                                 dragPiece.setImageResource(PIECE_IMAGES.get(piece));
-                            }                            dragPiece.getLayoutParams().width = pieceSize;
+                            }
+                            dragPiece.getLayoutParams().width = pieceSize;
                             dragPiece.getLayoutParams().height = pieceSize;
                             dragPiece.requestLayout();
                             dragPiece.setVisibility(View.VISIBLE);
@@ -151,7 +159,11 @@ public class PlayActivity extends AppCompatActivity {
                         dragPiece.setY(event.getRawY() - pieceSize() / 2);
                     }
                     break;
+
                 case MotionEvent.ACTION_UP:
+                    if (scrollView != null) {
+                        scrollView.setScrollingEnabled(true);
+                    }
                     if (isDraggingPiece) {
                         isDraggingPiece = false;
                         dragPiece.setVisibility(View.GONE);
@@ -209,7 +221,6 @@ public class PlayActivity extends AppCompatActivity {
 
         showColorSelectionDialog();
     }
-
 
     private void showGameOverDialog(String result) {
         gameOver = true;
@@ -575,6 +586,9 @@ public class PlayActivity extends AppCompatActivity {
         chessBoardImage.setOnTouchListener((v, event) -> {
             switch (event.getAction()) {
                 case MotionEvent.ACTION_DOWN:
+                    if (scrollView != null) {
+                        scrollView.setScrollingEnabled(false);
+                    }
                     handleTouch(event.getX(), event.getY());
                     break;
                 case MotionEvent.ACTION_MOVE:
@@ -598,13 +612,21 @@ public class PlayActivity extends AppCompatActivity {
                         }
                         int[] boardLocation = new int[2];
                         chessBoardImage.getLocationOnScreen(boardLocation);
-                        float boardY = boardLocation[0];
+                        float boardX = boardLocation[0];
+                        float boardY = boardLocation[1];
 
-                        dragPiece.setX(event.getRawX() - pieceSize() / 2);
-                        dragPiece.setY(event.getRawY() - boardY - 250);
+                        float fingerX = boardX + event.getX();
+                        float fingerY = boardY + event.getY();
+
+                        dragPiece.setX(fingerX - pieceSize() / 2);
+                        dragPiece.setY(fingerY - pieceSize() / 2 - (pieceSize() * 2.4f));
                     }
                     break;
+
                 case MotionEvent.ACTION_UP:
+                    if (scrollView != null) {
+                        scrollView.setScrollingEnabled(true);
+                    }
                     if (isDraggingPiece) {
                         isDraggingPiece = false;
                         dragPiece.setVisibility(View.GONE);

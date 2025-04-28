@@ -215,3 +215,9 @@ def is_legal_move(fen, from_square, to_square):
     board = chess.Board(fen)
     move = chess.Move.from_uci(from_square + to_square)
     return move in board.legal_moves
+def get_piece_at(fen, square):
+    board = chess.Board(fen)
+    piece = board.piece_at(chess.SQUARE_NAMES.index(square))
+    if piece is None:
+        return None
+    return piece.symbol()

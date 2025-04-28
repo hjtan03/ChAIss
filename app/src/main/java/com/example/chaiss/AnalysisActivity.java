@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.graphics.drawable.PictureDrawable;
 import android.os.Bundle;
 import android.util.Log;
+import android.widget.FrameLayout;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
@@ -27,6 +28,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import android.widget.LinearLayout;
 
 public class AnalysisActivity extends AppCompatActivity {
 
@@ -41,83 +43,93 @@ public class AnalysisActivity extends AppCompatActivity {
     private boolean boardFlipped = false;
     private boolean isFreeMoveMode = true;
     private LockableScrollView scrollView;
+    private ImageView dragPiece;
+    private boolean isDraggingPiece = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_analysis);
+
         scrollView = findViewById(R.id.scroll_view_analysis);
+        chessBoardImage = findViewById(R.id.chess_board);
+        analysisText = findViewById(R.id.analysis_text);
+        pawnText = findViewById(R.id.pawn_structure_text);
+        developmentText = findViewById(R.id.piece_development_text);
+        kingSafetyText = findViewById(R.id.king_safety_text);
+
         Button addPieceButton = findViewById(R.id.add_piece_button);
-        addPieceButton.setOnClickListener(v -> showPieceSelectionDialog());
-
         Button lockButton = findViewById(R.id.lock_button);
-        lockButton.setOnClickListener(v -> {
-            isLocked = !isLocked;
-            lockButton.setText(isLocked ? "Unlock" : "Lock");
-            Toast.makeText(this, isLocked ? "Board Locked" : "Board Unlocked", Toast.LENGTH_SHORT).show();
-        });
+        Button analyzeButton = findViewById(R.id.analyze_button);
+        Button resetButton = findViewById(R.id.reset_button);
+        Button deletePieceButton = findViewById(R.id.delete_piece_button);
+        Button flipButton = findViewById(R.id.flip_button);
+        Button toggleModeButton = findViewById(R.id.toggle_mode_button);
+        ImageButton infoButton = findViewById(R.id.info_button);
+        ImageButton settingsButton = findViewById(R.id.imageButton2);
+        ImageView backArrow = findViewById(R.id.back_arrow);
 
+        // Initialize Python
         if (!Python.isStarted()) {
             Python.start(new AndroidPlatform(this));
         }
         py = Python.getInstance();
         chessLogic1 = py.getModule("chess_logic1");
 
-        chessBoardImage = findViewById(R.id.chess_board);
-        analysisText = findViewById(R.id.analysis_text);
-        pawnText = findViewById(R.id.pawn_structure_text);
-        developmentText = findViewById(R.id.piece_development_text);
-        kingSafetyText = findViewById(R.id.king_safety_text);
-        Button analyzeButton = findViewById(R.id.analyze_button);
-
-        currentFEN = chessLogic1.callAttr("create_board").toString();
-        updateBoard();
-
+        // Setup chessboard touch
         chessBoardImage.setOnTouchListener((v, event) -> {
             handleTouch(event);
             return true;
         });
 
+        // Setup buttons
+        addPieceButton.setOnClickListener(v -> showPieceSelectionDialog());
+        lockButton.setOnClickListener(v -> {
+            isLocked = !isLocked;
+            lockButton.setText(isLocked ? "Unlock" : "Lock");
+            Toast.makeText(this, isLocked ? "Board Locked" : "Board Unlocked", Toast.LENGTH_SHORT).show();
+        });
         analyzeButton.setOnClickListener(v -> analyzePosition());
-
-        ImageView backArrow = findViewById(R.id.back_arrow);
-        backArrow.setOnClickListener(v -> finish());
-
-        ImageButton infoButton = findViewById(R.id.info_button);
-        infoButton.setOnClickListener(view -> showInstructionsDialog());
-
-        Button resetButton = findViewById(R.id.reset_button);
         resetButton.setOnClickListener(v -> {
             currentFEN = chessLogic1.callAttr("create_board").toString();
             updateBoard();
             Toast.makeText(this, "Board Reset", Toast.LENGTH_SHORT).show();
         });
-
-        Button deletePieceButton = findViewById(R.id.delete_piece_button);
         deletePieceButton.setOnClickListener(v -> showDeletePieceDialog());
-
-        ImageButton settingsButton = findViewById(R.id.imageButton2);
-        settingsButton.setOnClickListener(v -> {
-            Intent intent = new Intent(AnalysisActivity.this, SettingsActivity.class);
-            intent.putExtra("fen", currentFEN);
-            startActivityForResult(intent, 1); // requestCode = 1
-        });
-
-
-        Button flipButton = findViewById(R.id.flip_button);
         flipButton.setOnClickListener(v -> {
             boardFlipped = !boardFlipped;
             updateBoard();
         });
-
-        Button toggleModeButton = findViewById(R.id.toggle_mode_button);
         toggleModeButton.setOnClickListener(v -> {
             isFreeMoveMode = !isFreeMoveMode;
             String mode = isFreeMoveMode ? "Free Move Mode" : "Legal Move Mode";
             toggleModeButton.setText(mode);
             Toast.makeText(this, "Switched to " + mode, Toast.LENGTH_SHORT).show();
         });
+        infoButton.setOnClickListener(v -> showInstructionsDialog());
+        settingsButton.setOnClickListener(v -> {
+            Intent intent = new Intent(AnalysisActivity.this, SettingsActivity.class);
+            intent.putExtra("fen", currentFEN);
+            startActivityForResult(intent, 1);
+        });
+        backArrow.setOnClickListener(v -> finish());
+
+        // Setup dragPiece ImageView
+        dragPiece = new ImageView(this);
+        dragPiece.setVisibility(View.GONE);
+        dragPiece.setScaleX(1.1f);
+        dragPiece.setScaleY(1.1f);
+
+        // Attach dragPiece to FrameLayout
+        FrameLayout dragLayer = findViewById(R.id.drag_layer);
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(100, 100);
+        dragLayer.addView(dragPiece, params);
+
+        // Create initial board
+        currentFEN = chessLogic1.callAttr("create_board").toString();
+        updateBoard();
     }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -281,41 +293,85 @@ public class AnalysisActivity extends AppCompatActivity {
                 selectedSquare = square;
                 isDragging = true;
                 if (scrollView != null) scrollView.setScrollingEnabled(false);
+
+                if (selectedSquare != null) {
+                    try {
+                        String piece = chessLogic1.callAttr("get_piece_at", currentFEN, selectedSquare).toString();
+                        if (piece != null && !piece.equals("None")) {
+                            int pieceSize = chessBoardImage.getWidth() / 8;
+                            int resId = getPieceResource(piece);
+                            if (resId != 0) {
+                                dragPiece.setImageResource(resId);
+                                dragPiece.getLayoutParams().width = pieceSize;
+                                dragPiece.getLayoutParams().height = pieceSize;
+                                dragPiece.requestLayout();
+                                dragPiece.setAlpha(0.8f);
+                                dragPiece.bringToFront();
+                                dragPiece.setScaleX(1.1f);
+                                dragPiece.setScaleY(1.1f);
+                                dragPiece.setVisibility(View.VISIBLE);
+                                isDraggingPiece = true;
+                                int[] boardLocation = new int[2];
+                                chessBoardImage.getLocationOnScreen(boardLocation);
+                                float boardX = boardLocation[0];
+                                float boardY = boardLocation[1];
+
+                                float fingerX = boardX + event.getX();
+                                float fingerY = boardY + event.getY();
+
+                                dragPiece.setX(fingerX - pieceSize / 2f);
+                                dragPiece.setY(fingerY - pieceSize / 2f - (pieceSize * 2.4f));
+                            }
+                        }
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
+                break;
+
+            case MotionEvent.ACTION_MOVE:
+                if (isDraggingPiece) {
+                    int[] boardLocation = new int[2];
+                    chessBoardImage.getLocationOnScreen(boardLocation);
+                    float boardX = boardLocation[0];
+                    float boardY = boardLocation[1];
+
+                    float fingerX = boardX + event.getX();
+                    float fingerY = boardY + event.getY();
+
+                    dragPiece.setX(fingerX - pieceSize() / 2f);
+                    dragPiece.setY(fingerY - pieceSize() / 2f - (pieceSize() * 2.4f));
+                }
                 break;
 
             case MotionEvent.ACTION_UP:
                 if (scrollView != null) scrollView.setScrollingEnabled(true);
-                if (isDragging && selectedSquare != null && square != null && !selectedSquare.equals(square)) {
-                    Log.d("ChessApp", "Moving piece: " + selectedSquare + " -> " + square);
-                    try {
-                        if (isFreeMoveMode) {
-                            // Free move mode: allow dragging any piece anywhere
-                            PyObject result = chessLogic1.callAttr("move_piece_anywhere", currentFEN, selectedSquare, square);
-                            currentFEN = result.toString();
-                            updateBoard();
-                        } else {
-                            // Legal move mode: only allow legal moves
-                            PyObject isLegal = chessLogic1.callAttr("is_legal_move", currentFEN, selectedSquare, square);
-                            if (isLegal.toBoolean()) {
-                                String moveUci = selectedSquare + square;
-                                PyObject result = chessLogic1.callAttr("make_move", currentFEN, moveUci);
-                                currentFEN = result.toString();
-                                updateBoard();
-                            } else {
-                                Toast.makeText(this, "Illegal move!", Toast.LENGTH_SHORT).show();
-                            }
-                        }
-                    } catch (Exception e) {
-                        Toast.makeText(this, "Move error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                        e.printStackTrace();
+
+                if (isDraggingPiece) {
+                    isDraggingPiece = false;
+                    dragPiece.setVisibility(View.GONE);
+                    dragPiece.setScaleX(1f);
+                    dragPiece.setScaleY(1f);
+                    dragPiece.setAlpha(1f);
+
+                    String targetSquare = getSquareFromTouch(x, y);
+                    if (targetSquare != null && selectedSquare != null && !selectedSquare.equals(targetSquare)) {
+                        movePiece(selectedSquare, targetSquare);
                     }
+                    selectedSquare = null;
+                    isDragging = false;
+                } else {
+                    if (selectedSquare != null && square != null && !selectedSquare.equals(square)) {
+                        movePiece(selectedSquare, square);
+                        selectedSquare = null;
+                    } else {
+                        selectedSquare = square;
+                    }
+                    isDragging = false;
                 }
-                selectedSquare = null;
-                isDragging = false;
                 break;
         }
     }
-
 
     private String getSquareFromTouch(float x, float y) {
         int boardSize = chessBoardImage.getWidth();
@@ -473,4 +529,49 @@ public class AnalysisActivity extends AppCompatActivity {
             }
         }).start();
     }
+    private int getPieceResource(String piece) {
+        switch (piece) {
+            case "P": return R.drawable.wpawn;
+            case "R": return R.drawable.wrook;
+            case "N": return R.drawable.wknight;
+            case "B": return R.drawable.wbishop;
+            case "Q": return R.drawable.wqueen;
+            case "K": return R.drawable.wking;
+            case "p": return R.drawable.bpawn;
+            case "r": return R.drawable.brook;
+            case "n": return R.drawable.bknight;
+            case "b": return R.drawable.bbishop;
+            case "q": return R.drawable.bqueen;
+            case "k": return R.drawable.bking;
+            default: return 0;
+        }
+    }
+    private void movePiece(String fromSquare, String toSquare) {
+        try {
+            if (isFreeMoveMode) {
+                // Free move mode: allow dragging any piece anywhere
+                PyObject result = chessLogic1.callAttr("move_piece_anywhere", currentFEN, fromSquare, toSquare);
+                currentFEN = result.toString();
+                updateBoard();
+            } else {
+                // Legal move mode: enforce legal moves only
+                PyObject isLegal = chessLogic1.callAttr("is_legal_move", currentFEN, fromSquare, toSquare);
+                if (isLegal.toBoolean()) {
+                    String moveUci = fromSquare + toSquare;
+                    PyObject result = chessLogic1.callAttr("make_move", currentFEN, moveUci);
+                    currentFEN = result.toString();
+                    updateBoard();
+                } else {
+                    Toast.makeText(this, "Illegal move!", Toast.LENGTH_SHORT).show();
+                }
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "Move error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            e.printStackTrace();
+        }
+    }
+    private int pieceSize() {
+        return chessBoardImage.getWidth() / 8;
+    }
+
 }

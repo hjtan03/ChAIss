@@ -8,7 +8,7 @@
     android:background="#852221"
     tools:context=".PlayActivity">
 
-    <ScrollView
+    <com.example.chaiss.LockableScrollView
         android:id="@+id/scroll_container"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -169,5 +169,5 @@
             </FrameLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
-    </ScrollView>
+    </com.example.chaiss.LockableScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>
