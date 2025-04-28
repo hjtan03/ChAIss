@@ -1,16 +1,21 @@
+# This file handles chess board creation, move logic, board evaluation, and AI move generation.
+
 import chess
 import chess.svg
 import random
 
+# Creates a new chess board and returns its FEN string.
 def create_board():
     board = chess.Board()
     return board.fen()
 
+# Returns a list of legal moves from a given FEN board position.
 def get_legal_moves(fen):
     board = chess.Board(fen)
     moves = [move.uci() for move in board.legal_moves]
     return moves
 
+# Applies a move to the board and returns the new FEN and captured piece if any.
 def make_move(fen, move):
     board = chess.Board(fen)
     captured_symbol = ""
@@ -27,10 +32,10 @@ def make_move(fen, move):
                     captured_symbol = piece_on_to_square.symbol()
                 board.push(move_obj)
             else:
-               piece_on_to_square = board.piece_at(move_obj.to_square)
-               if piece_on_to_square:
-                   captured_symbol = piece_on_to_square.symbol()
-               board.push(move_obj)
+                piece_on_to_square = board.piece_at(move_obj.to_square)
+                if piece_on_to_square:
+                    captured_symbol = piece_on_to_square.symbol()
+                board.push(move_obj)
         elif len(move) == 5 and move[4] in "qrbn":
             move_obj = chess.Move.from_uci(move)
             piece_on_to_square = board.piece_at(move_obj.to_square)
@@ -44,6 +49,7 @@ def make_move(fen, move):
 
     return board.fen(), captured_symbol
 
+# Gets all legal moves that start from a specific square.
 def get_legal_moves_from_square(fen, square):
     board = chess.Board(fen)
     legal_moves = []
@@ -54,6 +60,7 @@ def get_legal_moves_from_square(fen, square):
             legal_moves.append(to_square)
     return legal_moves
 
+# Renders the chess board as an SVG image with optional highlights and themes.
 def render_board(fen, selected_square=None, legal_moves=None, theme='classic', flip_board=False, premove=None):
     board = chess.Board(fen)
     squares_to_highlight = {}
@@ -67,16 +74,14 @@ def render_board(fen, selected_square=None, legal_moves=None, theme='classic', f
             squares_to_highlight[sq] = "#f5a9a9"
 
     if premove:
-            try:
-                premove_from = chess.parse_square(premove[0])
-                premove_to = chess.parse_square(premove[1])
-                # Use a red tint color (adjust as desired)
-                squares_to_highlight[premove_from] = "#ffcccc"
-                squares_to_highlight[premove_to] = "#ffcccc"
-            except Exception as e:
-                print("Error parsing premove squares:", e)
+        try:
+            premove_from = chess.parse_square(premove[0])
+            premove_to = chess.parse_square(premove[1])
+            squares_to_highlight[premove_from] = "#ffcccc"
+            squares_to_highlight[premove_to] = "#ffcccc"
+        except Exception as e:
+            print("Error parsing premove squares:", e)
 
-    # Choose colors based on theme
     if theme == 'blue':
         light_color, dark_color = '#DBEAF9', '#70A3D9'
     elif theme == 'green':
@@ -95,10 +100,9 @@ def render_board(fen, selected_square=None, legal_moves=None, theme='classic', f
         }
     )
 
-
     return svg_data
 
-
+# Checks if the game has ended and returns the result as a string.
 def check_game_result(fen):
     board = chess.Board(fen)
     if board.is_checkmate():
@@ -115,11 +119,13 @@ def check_game_result(fen):
     else:
         return "Game still in progress"
 
+# Returns True if the piece on a square is a pawn.
 def is_pawn(fen, square):
     board = chess.Board(fen)
     piece = board.piece_at(chess.parse_square(square))
     return piece is not None and piece.symbol().lower() == 'p'
 
+# Returns a random legal move from the current board position.
 def get_random_move(fen):
     board = chess.Board(fen)
     legal_moves = list(board.legal_moves)
@@ -129,29 +135,8 @@ def get_random_move(fen):
 
     random_move = random.choice(legal_moves)
     return random_move.uci()
-# medium difficulty
-OPENING_BOOK = {
-    "startpos_w": [
-        ["e2e4", "g1f3", "d2d4"],
-        ["d2d4", "c2c4", "g1f3"],  # qeen's gambit
-        ["c2c4", "g1f3", "d2d4"]   # english opening
-    ],
-    "startpos_b": [
-        ["e7e5", "g8f6", "d7d6"],
-        ["c7c5", "d7d6", "g8f6"],  # sicilian
-        ["e7e6", "d7d5", "g8f6"]   # french defense
-    ]
-}
 
-piece_values = {
-    chess.PAWN: 1,
-    chess.KNIGHT: 3,
-    chess.BISHOP: 3.2,
-    chess.ROOK: 5,
-    chess.QUEEN: 9,
-    chess.KING: 0
-}
-
+# Evaluates the board position based on material and center control.
 def evaluate_board(board):
     value = 0
     for square in chess.SQUARES:
@@ -169,6 +154,7 @@ def evaluate_board(board):
             value += 0.5 if piece.color == chess.WHITE else -0.5
     return value
 
+# Finds the best move based on opening book and simple evaluation.
 def get_best_move(fen):
     board = chess.Board(fen)
     move_count = board.fullmove_number
@@ -197,6 +183,7 @@ def get_best_move(fen):
     if best_move is None:
         return get_random_move(fen)
     return best_move.uci()
+
 def get_random_move(fen):
     board = chess.Board(fen)
     legal_moves = list(board.legal_moves)
