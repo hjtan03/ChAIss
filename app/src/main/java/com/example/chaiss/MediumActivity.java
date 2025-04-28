@@ -430,8 +430,14 @@ public class MediumActivity extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
 
         if (requestCode == 1) {
+            // Refresh board theme
             updateBoard();
-            Toast.makeText(this, "Board theme updated!", Toast.LENGTH_SHORT).show();
+
+            // Refresh sound setting
+            SharedPreferences prefs = getSharedPreferences("AppSettings", MODE_PRIVATE);
+            isSoundEnabled = prefs.getBoolean("soundEnabled", true);
+
+            Toast.makeText(this, "Settings updated!", Toast.LENGTH_SHORT).show();
         }
     }
 
