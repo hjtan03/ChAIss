@@ -53,21 +53,20 @@ firebase innit
 
 # Testing
 
-## Running Tests
+## How to Test
 
 To test our unit and behavioral tests, you can head to this directory and individually run each test to ensure it works. This will also show the process of the tests live on the emulator and if they pass or fail in the terminal if they are run in Android Studio.
 
-The behavioral tests are `AnalysisButtonTest.java` and `MainMenuUITest.java`. The unit tests are `PawnMovesTest.java` and `RookMovesTest.java`.
+We have 19 test classes written in Java. Individually we have 59 tests. 
 
 ### Test Directory
 ```
 TheDinosaurs / app / src / androidTest / java / com / example / chaiss /
 ```
 
-You can view all of our test results in the terminal one by one
+You can view all of our test results in the terminal one by one to batch run all of our tests individually if desired. 
 
-to batch run all of our tests. The results will all be in:
-
+The results will all be in:
 ```
 /app/build/reports/androidTests/connected/
 ```
@@ -96,7 +95,9 @@ Clone the repository into Android Studio and find in the Project Files:
 ```
 /app/src/androidTest/
 ```
-After finding this folder you can right click and select "Run All", or you can run:
+After finding this folder you can right click and select "Run All". You may also Run each test class individually by right clicking and selecting "Run".
+
+Or you can locate the terminal in Android Studio and run:
 
 ```
 ./gradlew connectedAndroidTest
