@@ -17,6 +17,7 @@ public class MainMenu extends AppCompatActivity {
         analysisButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                // Start the AnalysisActivity when the button is clicked
                 Intent intent = new Intent(MainMenu.this, AnalysisActivity.class);
                 startActivity(intent);
             }
@@ -26,11 +27,12 @@ public class MainMenu extends AppCompatActivity {
         playButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                // Start the SelectDifficultyActivity when the button is clicked
                 Intent intent = new Intent(MainMenu.this, SelectDifficultyActivity.class);
                 startActivity(intent);
             }
         });
-
+        // Setup the Settings button to navigate to SettingsActivity
         Button settingsButton = findViewById(R.id.button7);
         settingsButton.setOnClickListener(new View.OnClickListener() {
             @Override
