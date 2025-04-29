@@ -64,11 +64,7 @@ The behavioral tests are `AnalysisButtonTest.java` and `MainMenuUITest.java`. Th
 TheDinosaurs / app / src / androidTest / java / com / example / chaiss /
 ```
 
-You can view all of our test results in the terminal one by one, or you can run:
-
-```
-./gradlew connectedAndroidTest
-```
+You can view all of our test results in the terminal one by one
 
 to batch run all of our tests. The results will all be in:
 
@@ -91,11 +87,20 @@ as HTML files showing the results of the tests.
 
 ## Testing Technology
 
-To be determined.
+Android Studio Espresso Framework and AndroidJUnit4
 
 ## Running Tests
 
-To be determined.
+Clone the repository into Android Studio and find in the Project Files:
+
+```
+/app/src/androidTest/
+```
+After finding this folder you can right click and select "Run All", or you can run:
+
+```
+./gradlew connectedAndroidTest
+```
 
 # Authors
 
