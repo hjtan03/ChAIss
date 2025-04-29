@@ -1,5 +1,12 @@
 package com.example.chaiss;
 
+/**
+ * PLayActivity handles the easy difficulty using random legal moves
+ * Similar to HardActivity and MediumActivity
+ * includes premoving, sound effects, and dragging-dropping pieces
+ *
+ */
+
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -84,6 +91,7 @@ public class PlayActivity extends AppCompatActivity {
         PIECE_IMAGES.put("k", R.drawable.bking);
     }
 
+    // Initializes board, pieces, settings, and feed
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -278,6 +286,7 @@ public class PlayActivity extends AppCompatActivity {
         updateCapturedPiecesUI();
     }
 
+    // Handles premoving and sensors for touch for all purposes
     private void handleTouch(float x, float y) {
         if (gameOver) return;
         String square = getSquareFromTouch(x, y);
@@ -386,6 +395,7 @@ public class PlayActivity extends AppCompatActivity {
         capturedBlackText.setText("");
     }
 
+    // Handles logic behind all legal moves for pieces
     private void makeMove(String move) {
         try {
             char turnBefore = currentFEN.split(" ")[1].charAt(0);
@@ -436,6 +446,7 @@ public class PlayActivity extends AppCompatActivity {
         return "" + (char)('a'+col) + (row+1);
     }
 
+    // Analyzes the FEN of the current position
     private void updateBoard() {
         new Thread(() -> {
             try {
@@ -502,6 +513,7 @@ public class PlayActivity extends AppCompatActivity {
         }
     }
 
+    // Function for random legal moves
     private void makeRandomAIMove() {
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             try {
@@ -565,6 +577,7 @@ public class PlayActivity extends AppCompatActivity {
         dialog.show();
     }
 
+    // Starts game after color selection. Also handles piece selection and scrolling of board
     private void startGame() {
         currentFEN = chessLogic.callAttr("create_board").toString();
         updateBoard();

@@ -1,5 +1,12 @@
 package com.example.chaiss;
 
+/**
+ * Medium Activity handles the medium difficulty using algorithms
+ * Similar to HardActivity and EasyActivity
+ * includes premoving, sound effects, and dragging-dropping pieces
+ *
+ */
+
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.drawable.PictureDrawable;
@@ -86,7 +93,7 @@ public class MediumActivity extends AppCompatActivity {
         PIECE_IMAGES.put("q", R.drawable.bqueen);
         PIECE_IMAGES.put("k", R.drawable.bking);
     }
-
+    // Initializes board, pieces, settings, and feed
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -259,6 +266,7 @@ public class MediumActivity extends AppCompatActivity {
         updateCapturedPiecesUI();
     }
 
+    // Handles premoving and sensors for touch for all purposes
     private void handleTouch(float x, float y) {
         if (gameOver) return;
         String square = getSquareFromTouch(x, y);
@@ -378,6 +386,7 @@ public class MediumActivity extends AppCompatActivity {
         capturedBlackText.setText("");
     }
 
+    // Handles logic behind all legal moves for pieces
     private void makeMove(String move) {
         try {
             char turnBefore = currentFEN.split(" ")[1].charAt(0);
@@ -428,14 +437,10 @@ public class MediumActivity extends AppCompatActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-
         if (requestCode == 1) {
             updateBoard();
-
-            // FIX: re-read the sound setting
             SharedPreferences prefs = getSharedPreferences("AppSettings", MODE_PRIVATE);
             isSoundEnabled = prefs.getBoolean("soundEnabled", true);
-
             Toast.makeText(this, "Settings updated!", Toast.LENGTH_SHORT).show();
         }
     }
@@ -445,7 +450,7 @@ public class MediumActivity extends AppCompatActivity {
         chessBoardImage.getLocationOnScreen(location);
         int boardLeft = location[0];
         int boardTop = location[1];
-        int boardSize = chessBoardImage.getWidth(); // assumes square board
+        int boardSize = chessBoardImage.getWidth();
         float localX = x;
         float localY = y;
         int squareSize = boardSize / 8;
@@ -468,6 +473,7 @@ public class MediumActivity extends AppCompatActivity {
         return "" + file + rank;
     }
 
+    // Analyzes the FEN of the current position
     private void updateBoard() {
         new Thread(() -> {
             try {
@@ -609,6 +615,7 @@ public class MediumActivity extends AppCompatActivity {
         dialog.show();
     }
 
+    // Starts game after color selection. Also handles piece selection and scrolling of board
     private void startGame() {
         currentFEN = chessLogic.callAttr("create_board").toString();
         updateBoard();
